@@ -12,6 +12,9 @@ struct ContentView: View {
     @State private var isWindowZoomed: Bool = false
     @State private var pureControlsVisible: Bool = false
     @State private var pureHideTask: Task<Void, Never>?
+    @State private var escapeMonitor: Any?
+    @State private var pureSearchText: String = ""
+    @FocusState private var pureSearchFocused: Bool
 
     var body: some View {
         Group {
@@ -381,6 +384,13 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
+        .overlay(alignment: .top) {
+            if pureControlsVisible {
+                pureThemePanel
+                    .padding(.top, 16)
+                    .transition(.opacity)
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { exitPureImage() }
         .onContinuousHover { phase in
@@ -397,7 +407,65 @@ struct ContentView: View {
         .onDisappear {
             pureHideTask?.cancel()
             pureHideTask = nil
+            if let escapeMonitor {
+                NSEvent.removeMonitor(escapeMonitor)
+                self.escapeMonitor = nil
+            }
         }
+    }
+
+    /// Floating theme picker + keyword search for pure-image mode: selecting a
+    /// theme or typing a keyword works while the show keeps playing. Shown
+    /// together with the floating bottom controls whenever the mouse moves.
+    private var pureThemePanel: some View {
+        HStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(model.themes) { theme in
+                        let selected = model.selectedThemeID == theme.id
+                        Button {
+                            pureSearchFocused = false
+                            Task { await model.applyTheme(theme) }
+                        } label: {
+                            Text(theme.name)
+                                .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(selected ? Color.accentColor : Color.secondary.opacity(0.14), in: Capsule())
+                                .foregroundStyle(selected ? .white : .primary)
+                        }
+                        .buttonStyle(.plain)
+                        .help("用「\(theme.keywords.joined(separator: ", "))」在网上搜图")
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .frame(width: 420)
+
+            Divider().frame(height: 22)
+
+            TextField("输入关键词网上搜图，如：大海 日落", text: $pureSearchText)
+                .textFieldStyle(.roundedBorder)
+                .focused($pureSearchFocused)
+                .frame(width: 200)
+                .onSubmit { submitPureSearch() }
+            Button("搜索") { submitPureSearch() }
+                .disabled(pureSearchText.trimmingCharacters(in: .whitespaces).isEmpty || model.isSearching)
+            if model.isSearching {
+                ProgressView().controlSize(.small)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .shadow(color: .black.opacity(0.35), radius: 12, x: 0, y: 4)
+    }
+
+    private func submitPureSearch() {
+        let keyword = pureSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyword.isEmpty else { return }
+        pureSearchFocused = false
+        Task { await model.searchKeyword(keyword) }
     }
 
     private var pureFloatingControls: some View {
@@ -447,6 +515,15 @@ struct ContentView: View {
     private func enterPureImageState() {
         pureControlsVisible = true
         NSCursor.setHiddenUntilMouseMoves(true)
+        // Esc must work regardless of keyboard focus (e.g. right after
+        // submitting a keyword search in the floating panel).
+        if escapeMonitor == nil {
+            escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                guard event.keyCode == 53 else { return event } // Esc
+                exitPureImage()
+                return nil
+            }
+        }
         schedulePureHide(after: 2.5)
     }
 
@@ -454,6 +531,11 @@ struct ContentView: View {
         pureHideTask?.cancel()
         pureHideTask = nil
         pureControlsVisible = false
+        if let escapeMonitor {
+            NSEvent.removeMonitor(escapeMonitor)
+            self.escapeMonitor = nil
+        }
+        pureSearchFocused = false
         model.isPureImageMode = false
     }
 
@@ -467,6 +549,10 @@ struct ContentView: View {
         pureHideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled else { return }
+            if pureSearchFocused {
+                schedulePureHide(after: 2.5)
+                return
+            }
             withAnimation(.easeInOut(duration: 0.35)) {
                 pureControlsVisible = false
             }
