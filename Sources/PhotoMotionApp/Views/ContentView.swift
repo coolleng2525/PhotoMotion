@@ -26,6 +26,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 880, minHeight: 580)
         .background(Color(nsColor: .windowBackgroundColor))
+        .background(WindowFullScreenDisabler())
         .dropDestination(for: URL.self) { urls, _ in
             guard !urls.isEmpty else { return false }
             model.addURLs(urls)
@@ -378,13 +379,20 @@ struct ContentView: View {
         // switching to a fullscreen Space.
         window.styleMask.remove(.fullScreen)
         isWindowZoomed = window.isZoomed
-        // First run (incl. upgrade from the fullscreen-button build):
-        // open maximized within the visible screen area.
-        let key = "hasLaunchedOnce.v2"
-        if !UserDefaults.standard.bool(forKey: key) {
-            UserDefaults.standard.set(true, forKey: key)
-            DispatchQueue.main.async {
+        // Open maximized within the visible screen area on every launch
+        // (unless SwiftUI already restored a zoomed frame). The in-window
+        // maximize/restore button and the green traffic light both toggle
+        // back via NSWindow.zoom, which remembers the pre-zoom frame.
+        DispatchQueue.main.async {
+            if !window.isZoomed {
                 window.zoom(nil)
+            }
+            // SwiftUI's window-frame restoration can land after the first
+            // async pass and undo the zoom; re-check once it has settled.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                if !window.isZoomed {
+                    window.zoom(nil)
+                }
             }
         }
     }
@@ -413,5 +421,29 @@ struct ContentView: View {
         if panel.runModal() == .OK {
             model.addURLs(panel.urls)
         }
+    }
+}
+
+
+/// SwiftUI reapplies the window's `.fullScreen` styleMask on view updates,
+/// which would turn the green traffic-light button back into a fullscreen
+/// button. This zero-size anchor re-removes the bit on every update/layout
+/// pass, so the green button stays a zoom (maximize) button.
+private struct WindowFullScreenDisabler: NSViewRepresentable {
+    final class AnchorView: NSView {
+        override func layout() {
+            super.layout()
+            window?.styleMask.remove(.fullScreen)
+        }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.styleMask.remove(.fullScreen)
+        }
+    }
+
+    func makeNSView(context: Context) -> AnchorView { AnchorView() }
+
+    func updateNSView(_ nsView: AnchorView, context: Context) {
+        nsView.window?.styleMask.remove(.fullScreen)
     }
 }
