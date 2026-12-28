@@ -9,6 +9,7 @@ struct ContentView: View {
     @EnvironmentObject private var wallpaper: DesktopWallpaperController
     @State private var isDropTargeted = false
     @State private var searchText: String = ""
+    @State private var isWindowZoomed: Bool = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,7 +45,13 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
         }
-        .onAppear { syncMode() }
+        .onAppear {
+            syncMode()
+            prepareMainWindow()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResizeNotification)) { _ in
+            isWindowZoomed = NSApp.mainWindow?.isZoomed ?? false
+        }
         .onChange(of: model.mode) { _, _ in syncMode() }
         .onChange(of: model.currentIndex) { _, _ in syncSystemWallpaper() }
         .focusable()
@@ -327,11 +334,11 @@ struct ContentView: View {
             Spacer()
 
             Button {
-                toggleFullScreen()
+                toggleMaximize()
             } label: {
-                Image(systemName: "arrow.up.left.arrow.down.right")
+                Image(systemName: isWindowZoomed ? "arrow.down.right.arrow.up.left" : "arrow.up.left.arrow.down.right")
             }
-            .help("全屏（窗口模式）")
+            .help(isWindowZoomed ? "还原窗口大小（窗口模式）" : "最大化窗口（窗口模式；不是全屏）")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
@@ -357,9 +364,29 @@ struct ContentView: View {
         }
     }
 
-    private func toggleFullScreen() {
+    /// Green-button + in-window maximize: zoom to the screen's visible
+    /// frame (or restore the previous size) instead of entering fullscreen.
+    private func toggleMaximize() {
         guard let window = NSApp.mainWindow else { return }
-        window.toggleFullScreen(nil)
+        window.zoom(nil)
+        isWindowZoomed = window.isZoomed
+    }
+
+    private func prepareMainWindow() {
+        guard let window = NSApp.mainWindow else { return }
+        // Make the green traffic-light button zoom/maximize rather than
+        // switching to a fullscreen Space.
+        window.styleMask.remove(.fullScreen)
+        isWindowZoomed = window.isZoomed
+        // First run (incl. upgrade from the fullscreen-button build):
+        // open maximized within the visible screen area.
+        let key = "hasLaunchedOnce.v2"
+        if !UserDefaults.standard.bool(forKey: key) {
+            UserDefaults.standard.set(true, forKey: key)
+            DispatchQueue.main.async {
+                window.zoom(nil)
+            }
+        }
     }
 
     private func pickFolder() {
