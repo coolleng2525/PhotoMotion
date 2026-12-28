@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var escapeMonitor: Any?
     @State private var pureSearchText: String = ""
     @FocusState private var pureSearchFocused: Bool
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         Group {
@@ -69,6 +70,9 @@ struct ContentView: View {
         .onChange(of: model.currentIndex) { _, _ in syncSystemWallpaper() }
         .focusable()
         .onKeyPress(.space) {
+            // While editing a search field, Space belongs to the text
+            // (keyword separator / IME commit), not to play-pause.
+            if searchFocused || pureSearchFocused { return .ignored }
             model.togglePlaying()
             return .handled
         }
@@ -76,8 +80,14 @@ struct ContentView: View {
             if model.isPureImageMode { exitPureImage(); return .handled }
             return .ignored
         }
-        .onKeyPress(.leftArrow) { model.goPrevious(); return .handled }
-        .onKeyPress(.rightArrow) { model.goNext(); return .handled }
+        .onKeyPress(.leftArrow) {
+            if searchFocused || pureSearchFocused { return .ignored }
+            model.goPrevious(); return .handled
+        }
+        .onKeyPress(.rightArrow) {
+            if searchFocused || pureSearchFocused { return .ignored }
+            model.goNext(); return .handled
+        }
     }
 
     // MARK: - Header
@@ -160,6 +170,7 @@ struct ContentView: View {
                 }
                 TextField("输入关键词网上搜图，如：大海 日落", text: $searchText)
                     .textFieldStyle(.roundedBorder)
+                    .focused($searchFocused)
                     .frame(width: 210)
                     .onSubmit { submitSearch() }
                 Button("搜索") { submitSearch() }

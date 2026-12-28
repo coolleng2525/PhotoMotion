@@ -159,6 +159,7 @@ final class SlideshowModel: ObservableObject {
         photos = scanned.map(PhotoItem.file)
         if !keepIndex { currentIndex = 0 }
         currentIndex = photos.isEmpty ? 0 : min(currentIndex, photos.count - 1)
+        isPlaying = true
         statusMessage = photos.isEmpty
             ? "文件夹里没有找到照片（\(url.lastPathComponent)）"
             : "已载入 \(photos.count) 张照片 · \(url.lastPathComponent)"
@@ -182,6 +183,7 @@ final class SlideshowModel: ObservableObject {
         if let folderURL {
             lastFolderScanPaths = Set(FolderScanner.scan(folderURL, recursive: includeSubfolders).map(\.path))
         }
+        isPlaying = true
         statusMessage = "新增 \(additions.count) 张，共 \(photos.count) 张"
         scheduleSimilarityDedup()
     }
@@ -193,6 +195,7 @@ final class SlideshowModel: ObservableObject {
         folderURL = nil
         defaults.set(true, forKey: Keys.usedDemo)
         defaults.removeObject(forKey: Keys.folderPath)
+        isPlaying = true
         statusMessage = "演示照片已载入（想看自己的照片，把文件夹拖进来即可）"
     }
 
@@ -314,6 +317,7 @@ final class SlideshowModel: ObservableObject {
     private func loadThemePhotos(_ theme: PhotoTheme) async {
         guard !isSearching else { return }
         isSearching = true
+        isPlaying = true
         defer { isSearching = false }
 
         // Cache first: show whatever we already have instantly, then refresh online.
@@ -354,7 +358,10 @@ final class SlideshowModel: ObservableObject {
     func addTheme() {
         let theme = PhotoTheme(name: "新主题", keywordsText: "nature", imageCount: 18)
         themes.append(theme)
-        selectedThemeID = theme.id
+        if !themes.contains(where: { $0.id == theme.id }) {
+                themes.append(theme)
+            }
+            selectedThemeID = theme.id
         statusMessage = "已新建主题「新主题」，在设置里把关键词改成你想要的"
     }
 
