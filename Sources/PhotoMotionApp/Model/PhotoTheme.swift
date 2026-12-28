@@ -46,6 +46,12 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
     var similarityDedupRaw: String = SimilarityDedup.standard.rawValue
     /// Which judge decides similarity: dHash, Apple Vision AI, or hybrid.
     var imageJudgeRaw: String = ImageJudgeEngine.hybrid.rawValue
+    /// Keep running (and updating) after the main window is closed.
+    var backgroundUpdateEnabled: Bool = true
+    /// Automatic theme-gallery refresh period in hours (0 = off).
+    var autoRefreshIntervalHours: Int = 6
+    /// Watch the selected local folder for added/removed photos.
+    var watchFolderEnabled: Bool = true
 
     var imageJudge: ImageJudgeEngine {
         ImageJudgeEngine(rawValue: imageJudgeRaw) ?? .hybrid
@@ -64,7 +70,10 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
         unsplashAccessKey: String = "",
         cacheMaxMB: Int = 500,
         similarityDedupRaw: String = SimilarityDedup.standard.rawValue,
-        imageJudgeRaw: String = ImageJudgeEngine.hybrid.rawValue
+        imageJudgeRaw: String = ImageJudgeEngine.hybrid.rawValue,
+        backgroundUpdateEnabled: Bool = true,
+        autoRefreshIntervalHours: Int = 6,
+        watchFolderEnabled: Bool = true
     ) {
         self.defaultProviderRaw = defaultProviderRaw
         self.googleAPIKey = googleAPIKey
@@ -73,10 +82,13 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
         self.cacheMaxMB = cacheMaxMB
         self.similarityDedupRaw = similarityDedupRaw
         self.imageJudgeRaw = imageJudgeRaw
+        self.backgroundUpdateEnabled = backgroundUpdateEnabled
+        self.autoRefreshIntervalHours = autoRefreshIntervalHours
+        self.watchFolderEnabled = watchFolderEnabled
     }
 
     private enum CodingKeys: String, CodingKey {
-        case defaultProviderRaw, googleAPIKey, googleCX, unsplashAccessKey, cacheMaxMB, similarityDedupRaw, imageJudgeRaw
+        case defaultProviderRaw, googleAPIKey, googleCX, unsplashAccessKey, cacheMaxMB, similarityDedupRaw, imageJudgeRaw, backgroundUpdateEnabled, autoRefreshIntervalHours, watchFolderEnabled
     }
 
     init(from decoder: Decoder) throws {
@@ -88,6 +100,9 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
         cacheMaxMB = try c.decodeIfPresent(Int.self, forKey: .cacheMaxMB) ?? 500
         similarityDedupRaw = try c.decodeIfPresent(String.self, forKey: .similarityDedupRaw) ?? SimilarityDedup.standard.rawValue
         imageJudgeRaw = try c.decodeIfPresent(String.self, forKey: .imageJudgeRaw) ?? ImageJudgeEngine.hybrid.rawValue
+        backgroundUpdateEnabled = try c.decodeIfPresent(Bool.self, forKey: .backgroundUpdateEnabled) ?? true
+        autoRefreshIntervalHours = try c.decodeIfPresent(Int.self, forKey: .autoRefreshIntervalHours) ?? 6
+        watchFolderEnabled = try c.decodeIfPresent(Bool.self, forKey: .watchFolderEnabled) ?? true
     }
 
     func encode(to encoder: Encoder) throws {
@@ -99,6 +114,9 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
         try c.encode(cacheMaxMB, forKey: .cacheMaxMB)
         try c.encode(similarityDedupRaw, forKey: .similarityDedupRaw)
         try c.encode(imageJudgeRaw, forKey: .imageJudgeRaw)
+        try c.encode(backgroundUpdateEnabled, forKey: .backgroundUpdateEnabled)
+        try c.encode(autoRefreshIntervalHours, forKey: .autoRefreshIntervalHours)
+        try c.encode(watchFolderEnabled, forKey: .watchFolderEnabled)
     }
 
     var defaultProviderID: SearchProviderID {

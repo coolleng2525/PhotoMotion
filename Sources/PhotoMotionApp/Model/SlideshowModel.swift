@@ -49,7 +49,10 @@ final class SlideshowModel: ObservableObject {
         }
     }
     @Published var searchSettings: SearchSettings = SearchSettings() {
-        didSet { persistSearchSettings() }
+        didSet {
+            persistSearchSettings()
+            rescheduleThemeRefresh()
+        }
     }
     @Published private(set) var isSearching: Bool = false
     /// Pure-image display: only the photo, no chrome (session-only).
@@ -59,6 +62,11 @@ final class SlideshowModel: ObservableObject {
 
     private let defaults: UserDefaults
     private var timerTask: Task<Void, Never>?
+    private var backgroundTask: Task<Void, Never>?
+    private var backgroundRefreshing = false
+    /// Folder paths at last scan (watch source of truth, pre-dedup).
+    private var lastFolderScanPaths: Set<String> = []
+    private var nextThemeRefreshAt: Date?
 
     var current: PhotoItem? {
         photos.indices.contains(currentIndex) ? photos[currentIndex] : nil
@@ -124,11 +132,20 @@ final class SlideshowModel: ObservableObject {
                 statusMessage = "「\(theme.name)」本地缓存已恢复 · \(cached.count) 张（点主题可联网更新）"
             }
         }
+        if let folderURL {
+            lastFolderScanPaths = Set(FolderScanner.scan(folderURL, recursive: includeSubfolders).map(\.path))
+        }
+        nextThemeRefreshAt = GalleryUpdatePlanner.nextRefreshDate(
+            from: Date(), intervalHours: searchSettings.autoRefreshIntervalHours)
         startTimer()
+        startBackgroundLoop()
         scheduleSimilarityDedup()
     }
 
-    deinit { timerTask?.cancel() }
+    deinit {
+        timerTask?.cancel()
+        backgroundTask?.cancel()
+    }
 
     // MARK: - Playlist
 
@@ -137,7 +154,9 @@ final class SlideshowModel: ObservableObject {
         folderURL = url
         defaults.set(url.path, forKey: Keys.folderPath)
         defaults.set(false, forKey: Keys.usedDemo)
-        photos = FolderScanner.scan(url, recursive: includeSubfolders).map(PhotoItem.file)
+        let scanned = FolderScanner.scan(url, recursive: includeSubfolders)
+        lastFolderScanPaths = Set(scanned.map(\.path))
+        photos = scanned.map(PhotoItem.file)
         if !keepIndex { currentIndex = 0 }
         currentIndex = photos.isEmpty ? 0 : min(currentIndex, photos.count - 1)
         statusMessage = photos.isEmpty
@@ -160,6 +179,9 @@ final class SlideshowModel: ObservableObject {
         var seen = Set(photos.compactMap { $0.url.map(FolderScanner.dedupKey) })
         let additions = found.filter { seen.insert(FolderScanner.dedupKey($0)).inserted }.map(PhotoItem.file)
         photos.append(contentsOf: additions)
+        if let folderURL {
+            lastFolderScanPaths = Set(FolderScanner.scan(folderURL, recursive: includeSubfolders).map(\.path))
+        }
         statusMessage = "新增 \(additions.count) 张，共 \(photos.count) 张"
         scheduleSimilarityDedup()
     }
@@ -314,6 +336,7 @@ final class SlideshowModel: ObservableObject {
             folderURL = nil
             defaults.set(false, forKey: Keys.usedDemo)
             refreshCacheStats()
+            rescheduleThemeRefresh()
             statusMessage = "「\(theme.name)」共 \(result.items.count) 张 · 本地缓存命中 \(result.cachedCount) · 新下载 \(result.downloadedCount)"
                 + (result.similarRemovedCount > 0 ? " · 已去除 \(result.similarRemovedCount) 张过于相似的图片" : "")
         } catch {
@@ -403,6 +426,118 @@ final class SlideshowModel: ObservableObject {
                 self.statusMessage = "已分辨相似图片：去掉 \(filtered.removedCount) 张过于相似的，保留 \(filtered.kept.count) 张"
             }
         }
+    }
+
+    // MARK: - Background gallery updates
+
+    /// Manual "update gallery now" (menu): theme refresh or folder rescan.
+    func refreshGalleryNow() async {
+        if currentTheme != nil {
+            await refreshThemeInBackground(manual: true)
+        } else {
+            checkFolderWatch(force: true)
+        }
+    }
+
+    private func rescheduleThemeRefresh() {
+        nextThemeRefreshAt = GalleryUpdatePlanner.nextRefreshDate(
+            from: Date(), intervalHours: searchSettings.autoRefreshIntervalHours)
+    }
+
+    private func startBackgroundLoop() {
+        backgroundTask?.cancel()
+        backgroundTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                guard let self else { continue }
+                self.checkFolderWatch(force: false)
+                if GalleryUpdatePlanner.shouldAutoRefresh(
+                    now: Date(),
+                    nextRefreshAt: self.nextThemeRefreshAt,
+                    intervalHours: self.searchSettings.autoRefreshIntervalHours,
+                    enabled: self.searchSettings.backgroundUpdateEnabled,
+                    hasTheme: self.currentTheme != nil,
+                    isBusy: self.isSearching || self.backgroundRefreshing
+                ) {
+                    await self.refreshThemeInBackground(manual: false)
+                }
+            }
+        }
+    }
+
+    private func refreshThemeInBackground(manual: Bool) async {
+        guard !isSearching, !backgroundRefreshing, let theme = currentTheme else { return }
+        backgroundRefreshing = true
+        isSearching = true
+        defer {
+            backgroundRefreshing = false
+            isSearching = false
+        }
+        do {
+            let result = try await ThemeService.fetch(theme: theme, settings: searchSettings) { _ in }
+            let merged = GalleryUpdatePlanner.merged(existing: photos, newItems: result.items)
+            if merged.addedCount == 0 {
+                if manual { statusMessage = "图库已是最新（「\(theme.name)」无新增照片）" }
+                rescheduleThemeRefresh()
+                return
+            }
+            var items = merged.items
+            var similarRemoved = result.similarRemovedCount
+            let dedup = searchSettings.similarityDedup
+            if dedup != .off {
+                let filtered = PerceptualDedup.deduplicate(
+                    items,
+                    engine: searchSettings.imageJudge,
+                    dhashThreshold: dedup.threshold,
+                    visionThreshold: dedup.visionThreshold
+                )
+                items = filtered.kept
+                similarRemoved += filtered.removedCount
+            }
+            let currentID = current?.id
+            photos = items
+            if let currentID, let idx = items.firstIndex(where: { $0.id == currentID }) {
+                currentIndex = idx
+            } else {
+                currentIndex = min(currentIndex, max(items.count - 1, 0))
+            }
+            refreshCacheStats()
+            rescheduleThemeRefresh()
+            statusMessage = "图库已后台更新：新增 \(merged.addedCount) 张，共 \(items.count) 张"
+                + (similarRemoved > 0 ? " · 已去除 \(similarRemoved) 张过于相似的图片" : "")
+        } catch {
+            // Retry sooner than the full interval, but not in a tight loop.
+            nextThemeRefreshAt = Date().addingTimeInterval(900)
+            statusMessage = "后台更新失败：\(error.localizedDescription)（将稍后自动重试）"
+        }
+    }
+
+    /// Rescan the watched folder; reloads the playlist only when the
+    /// folder's photo set actually changed (or when forced manually).
+    private func checkFolderWatch(force: Bool) {
+        guard (searchSettings.watchFolderEnabled || force),
+              let folderURL, selectedThemeID == nil else { return }
+        let scanned = FolderScanner.scan(folderURL, recursive: includeSubfolders)
+        let newPaths = Set(scanned.map(\.path))
+        let changes = GalleryUpdatePlanner.folderChanges(previous: lastFolderScanPaths, current: newPaths)
+        guard force || !changes.added.isEmpty || !changes.removed.isEmpty else { return }
+        lastFolderScanPaths = newPaths
+
+        let currentPath = current?.url?.path
+        photos = scanned.map(PhotoItem.file)
+        if let currentPath, let idx = photos.firstIndex(where: { $0.url?.path == currentPath }) {
+            currentIndex = idx
+        } else {
+            currentIndex = photos.isEmpty ? 0 : min(currentIndex, photos.count - 1)
+        }
+        if photos.isEmpty {
+            statusMessage = "文件夹已清空（\(folderURL.lastPathComponent)）"
+        } else if changes.added.isEmpty && changes.removed.isEmpty {
+            statusMessage = "图库已是最新，共 \(photos.count) 张"
+        } else {
+            statusMessage = "图库已更新：新增 \(changes.added.count) 张，移除 \(changes.removed.count) 张，共 \(photos.count) 张"
+        }
+        scheduleSimilarityDedup()
     }
 
     private func persistThemes() {

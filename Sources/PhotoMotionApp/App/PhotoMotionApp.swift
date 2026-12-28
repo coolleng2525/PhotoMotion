@@ -14,6 +14,13 @@ import SwiftUI
 /// fetched themes keep working offline. Themes/keywords are configured in
 /// Settings (⌘,), reachable from the 主题 menu as well.
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// With background updating on, closing the window keeps the app alive
+    /// in the background (reopen from the Dock); Cmd+Q still quits.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        let enabled = UserDefaults.standard.object(forKey: "backgroundUpdateEnabled") as? Bool ?? true
+        return !enabled
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let bundleID = Bundle.main.bundleIdentifier else { return }
         let myPID = ProcessInfo.processInfo.processIdentifier
@@ -70,6 +77,9 @@ struct PhotoMotionApp: App {
                 }
                 Button("重新联网搜索当前主题") {
                     Task { await model.refreshCurrentTheme() }
+                }
+                Button("立即更新图库（后台补新图）") {
+                    Task { await model.refreshGalleryNow() }
                 }
                 .disabled(model.currentTheme == nil || model.isSearching)
                 Divider()

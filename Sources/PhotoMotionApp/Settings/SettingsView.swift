@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 
 /// Settings window (⌘,): theme keywords, search providers/keys, local cache.
@@ -5,6 +6,8 @@ import SwiftUI
 /// main window header.
 struct SettingsView: View {
     @EnvironmentObject private var model: SlideshowModel
+    @State private var loginItemEnabled: Bool = false
+    @State private var loginItemNote: String?
 
     var body: some View {
         TabView {
@@ -174,6 +177,29 @@ struct SettingsView: View {
                     model.clearFingerprintDatabase()
                 }
             }
+            Section("后台自动更新") {
+                Toggle("关闭窗口后在后台继续运行并更新", isOn: $model.searchSettings.backgroundUpdateEnabled)
+                Picker("主题图库自动更新间隔", selection: $model.searchSettings.autoRefreshIntervalHours) {
+                    Text("关闭").tag(0)
+                    Text("每小时").tag(1)
+                    Text("每 6 小时").tag(6)
+                    Text("每天").tag(24)
+                    Text("每周").tag(168)
+                }
+                Toggle("监听本地文件夹变化（新增/删除照片自动更新）", isOn: $model.searchSettings.watchFolderEnabled)
+                Toggle("登录时自动启动（后台更新的前提）", isOn: loginItemBinding)
+                if let loginItemNote {
+                    Text(loginItemNote)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("使用方法：「立即更新图库」在主菜单「主题」里；后台更新直接把新图并入当前播放列表，不打断正在看的照片。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section("本地文件夹照片") {
                 Text("你拖入文件夹的照片不会被复制进缓存、也不会被清理；缓存只针对网上搜图下载的图片。")
                     .font(.system(size: 11))
@@ -183,7 +209,48 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding(8)
-        .onAppear { model.refreshCacheStats() }
+        .onAppear {
+            model.refreshCacheStats()
+            refreshLoginItemState()
+        }
+    }
+
+    private var loginItemBinding: Binding<Bool> {
+        Binding(
+            get: { loginItemEnabled },
+            set: { enabled in
+                do {
+                    if enabled {
+                        try SMAppService.mainApp.register()
+                    } else {
+                        try SMAppService.mainApp.unregister()
+                    }
+                    refreshLoginItemState()
+                } catch {
+                    loginItemNote = "登录项设置失败：\(error.localizedDescription)"
+                    refreshLoginItemState()
+                }
+            }
+        )
+    }
+
+    private func refreshLoginItemState() {
+        switch SMAppService.mainApp.status {
+        case .enabled:
+            loginItemEnabled = true
+            loginItemNote = nil
+        case .notRegistered:
+            loginItemEnabled = false
+            loginItemNote = nil
+        case .requiresApproval:
+            loginItemEnabled = false
+            loginItemNote = "需要在「系统设置 > 通用 > 登录项」里允许 PhotoMotion 后生效。"
+        case .notFound:
+            loginItemEnabled = false
+            loginItemNote = "未找到已安装的 PhotoMotion（请从 /Applications 启动后再设置登录项）。"
+        @unknown default:
+            loginItemEnabled = false
+        }
     }
 
     static func byteText(_ bytes: Int) -> String {

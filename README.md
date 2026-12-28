@@ -15,6 +15,7 @@
 | 照片来源 | 本地文件夹拖拽导入、网上主题搜图、任意关键词搜图、内置演示照片 |
 | 主题搜图 | 9 个预置主题（可编辑/新建/删除），Openverse · Wikimedia Commons · Picsum 免密钥搜索源；Google / Unsplash 可选（填自己的密钥） |
 | 本地缓存 | 搜过的图下载到 `~/Library/Caches/PhotoMotionImages`；先显缓存再联网更新，断网可看，上限自动淘汰（100 MB / 500 MB / 1 GB / 不限） |
+| 后台自动更新 | 关窗后 app 继续在后台运行；主题图库按间隔（1h/6h/1d/1w）联网补新图并入播放列表；本地文件夹监听新增/删除自动更新；可设登录项开机自启 |
 | 相似图分辨 | dHash 感知指纹、Apple Vision 本机 AI 特征指纹、或混合判断；指纹存入本地 SQLite 数据库，重启不重算；同一照片的不同版本只保留画质最高的一张 |
 | 播放控制 | 播放/暂停、上下张、随机、间隔 2–30 秒、6 种动效、铺满/完整显示、缩略图列表点击跳转、键盘快捷键 |
 
@@ -44,6 +45,15 @@
 - **Google 图片搜索**是支持的：设置 → 搜索源里填入 Google Programmable Search Engine 的 API Key + cx 后选 Google；Unsplash 同理填 Access Key。不填密钥时不会选它们
 - 下载的图片落到本地缓存 `~/Library/Caches/PhotoMotionImages`（含署名/来源索引，窗口左下角会显示作者）：**先显示缓存里的老照片，再联网补新图**；断网时搜过的主题直接用缓存；超过上限自动淘汰最旧的
 - 上次的文件夹/主题、间隔、动效、随机、模式都会记住，下次自动恢复
+
+## 后台自动更新图库
+
+设置 → 本地缓存 →「后台自动更新」里配置（主菜单「主题 → 立即更新图库」可手动立刻执行一次）：
+
+- **关窗后台运行**：关闭主窗口后 app 不退出，留在后台持续更新；从程序坞点图标重新打开窗口（⌘Q 才是真退出）。关掉此开关则关窗即退出。
+- **主题图库定时刷新**：当前是主题模式时，每隔所设间隔（默认 6 小时）联网搜新图，下载进本地缓存并**并入正在播的播放列表**——不跳页、不打断当前照片，新增张数报在状态栏；失败时 15 分钟后自动重试。
+- **本地文件夹监听**：文件夹模式下每 30 秒扫描一次，新增/删除照片自动更新播放列表（重扫后保留当前照片所在位置，并复用指纹数据库无需重算）。
+- **登录项**：设置里可开「登录时自动启动」，重启后也会在后台保持图库更新（需从 /Applications 启动）。
 
 ## 相似图片分辨
 
@@ -78,7 +88,7 @@ Vision 距离阈值是按真实照片实测校准的：缩放副本 ≈ 0.40、�
 git clone https://github.com/coolleng2525/PhotoMotion.git
 cd PhotoMotion
 
-swift test                    # 42 个单元测试（扫描、Ken Burns、主题/搜索源解析、本地缓存、相似图分辨含 Vision AI 与指纹数据库、壁纸窗口生命周期回归）
+swift test                    # 48 个单元测试（扫描、Ken Burns、主题/搜索源解析、本地缓存、相似图分辨含 Vision AI 与指纹数据库、壁纸窗口生命周期回归、后台更新规划）
 bash scripts/build.sh         # 生成 build.noindex/PhotoMotion.app（ad-hoc 签名）
 open build.noindex/PhotoMotion.app
 bash scripts/smoke-test.sh    # 启动烟测：启动→去重→重复打开（单实例）→优雅退出→无新崩溃报告
@@ -101,13 +111,14 @@ Sources/PhotoMotionApp/
 ├── Model/PerceptualDedup.swift              # dHash 感知指纹 + 相似去重（保留高清代表）
 ├── Model/VisionFingerprint.swift            # Apple Vision AI 特征指纹 + 判断引擎（指纹/AI/混合）
 ├── Model/PhotoItem.swift                    # 照片条目（含远程来源/署名）
-├── Model/PhotoTheme.swift                   # 主题、搜索设置、预置主题
+├── Model/PhotoTheme.swift                   # 主题、搜索设置（含后台更新）、预置主题
+├── Model/GalleryUpdatePlanner.swift         # 后台更新规划（合并/文件夹差异/刷新时机）
 ├── Views/ContentView.swift                  # 主窗口 UI：拖拽、主题条、播放列表、控制栏
 ├── Views/SlideshowView.swift                # 画布：交叉淡化 + Ken Burns
 ├── Networking/PhotoSearchProvider.swift     # Openverse/Wikimedia/Picsum/Google/Unsplash 搜索源
 ├── Networking/ImageCacheStore.swift         # 本地图片缓存（SHA256 文件名 + index.json，可裁剪）
 ├── Networking/ThemeService.swift            # 主题搜图 → 下载入缓存 → 分辨相似 → 播放列表
-├── Settings/SettingsView.swift              # 设置：主题关键词 / 搜索源与密钥 / 相似分辨 / 本地缓存
+├── Settings/SettingsView.swift              # 设置：主题关键词 / 搜索源与密钥 / 相似分辨 / 本地缓存 / 后台更新与登录项
 ├── Wallpaper/DesktopWallpaperController.swift  # 桌面层动画窗口
 ├── Wallpaper/SystemWallpaper.swift          # 系统壁纸设置
 └── Demo/DemoPhotos.swift                    # 代码生成演示照片
