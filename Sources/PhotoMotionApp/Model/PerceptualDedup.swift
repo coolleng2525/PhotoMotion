@@ -100,9 +100,16 @@ nonisolated enum PerceptualHash {
 
     static func dHash(for cg: CGImage) -> UInt64? {
         let width = 9, height = 8
-        var pixels = [UInt8](repeating: 0, count: width * height)
+        // Explicit buffer: CGContext does not copy the pixel store, so its
+        // lifetime must be managed for as long as the context exists.
+        let pixels = UnsafeMutablePointer<UInt8>.allocate(capacity: width * height)
+        pixels.initialize(repeating: 0, count: width * height)
+        defer {
+            pixels.deinitialize(count: width * height)
+            pixels.deallocate()
+        }
         guard let context = CGContext(
-            data: &pixels,
+            data: pixels,
             width: width,
             height: height,
             bitsPerComponent: 8,

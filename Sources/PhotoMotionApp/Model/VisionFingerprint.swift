@@ -77,14 +77,11 @@ nonisolated enum VisionFingerprint {
             return nil
         }
         guard let observation = request.results?.first as? VNFeaturePrintObservation,
-              observation.elementType == .float else { return nil }
-        var vector = [Float](repeating: 0, count: observation.elementCount)
-        observation.data.withUnsafeBytes { raw in
-            if let base = raw.baseAddress {
-                memcpy(&vector, base, observation.elementCount * MemoryLayout<Float>.size)
-            }
+              observation.elementType == .float,
+              observation.data.count == observation.elementCount * MemoryLayout<Float>.size else { return nil }
+        return observation.data.withUnsafeBytes { raw in
+            Array(UnsafeRawBufferPointer(start: raw.baseAddress, count: raw.count).bindMemory(to: Float.self))
         }
-        return vector
     }
 
     /// Euclidean distance between two feature prints; `.infinity` when the

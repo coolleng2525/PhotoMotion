@@ -12,6 +12,7 @@ final class DesktopWallpaperController: ObservableObject {
     private var windows: [NSWindow] = []
     private var model: SlideshowModel?
     private var screenObserver: NSObjectProtocol?
+    private var pendingRebuild: DispatchWorkItem?
 
     func setEnabled(_ enabled: Bool, model: SlideshowModel) {
         self.model = model
@@ -23,7 +24,7 @@ final class DesktopWallpaperController: ObservableObject {
                     forName: NSApplication.didChangeScreenParametersNotification,
                     object: nil, queue: .main
                 ) { [weak self] _ in
-                    Task { @MainActor [weak self] in self?.rebuild() }
+                    Task { @MainActor [weak self] in self?.scheduleRebuildDebounced() }
                 }
             }
         } else {
@@ -63,12 +64,35 @@ final class DesktopWallpaperController: ObservableObject {
         }
     }
 
+    /// Screen-parameter changes arrive during AppKit transitions (e.g.
+    /// fullscreen Space switches). Rebuilding desktop windows synchronously
+    /// inside that notification corrupts window lifetimes, so coalesce
+    /// rebuilds to 0.75s after the last change.
+    private func scheduleRebuildDebounced() {
+        pendingRebuild?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            MainActor.assumeIsolated { self.rebuild() }
+        }
+        pendingRebuild = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75, execute: work)
+    }
+
     private func tearDown() {
-        for window in windows {
+        pendingRebuild?.cancel()
+        pendingRebuild = nil
+        let closing = windows
+        windows = []
+        for window in closing {
             window.orderOut(nil)
             window.contentView = nil
-            window.close()
         }
-        windows = []
+        // Close on the next runloop tick, after the hosting views have
+        // detached, never synchronously inside a notification/transition.
+        DispatchQueue.main.async {
+            for window in closing {
+                window.close()
+            }
+        }
     }
 }

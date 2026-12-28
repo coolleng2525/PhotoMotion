@@ -13,8 +13,23 @@ import SwiftUI
 /// and downloaded into the local cache (`ImageCacheStore`), so previously
 /// fetched themes keep working offline. Themes/keywords are configured in
 /// Settings (⌘,), reachable from the 主题 menu as well.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        let myPID = ProcessInfo.processInfo.processIdentifier
+        if let other = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .first(where: { $0.processIdentifier != myPID }) {
+            // Another copy (e.g. from build.noindex) is already running and
+            // shares the same defaults/image cache; activate it and exit.
+            other.activate()
+            NSApp.terminate(nil)
+        }
+    }
+}
+
 @main
 struct PhotoMotionApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = SlideshowModel()
     @StateObject private var wallpaper = DesktopWallpaperController()
 

@@ -51,7 +51,14 @@ enum DemoPhotos {
         titles.enumerated().map { PhotoItem.demo(seed: $0.offset, title: $0.element) }
     }
 
+    private static let cachedImages: [NSImage] = (0..<palettes.count).map { drawImage(seed: $0) }
+
     static func image(seed: Int) -> NSImage {
+        let index = ((seed % cachedImages.count) + cachedImages.count) % cachedImages.count
+        return cachedImages[index]
+    }
+
+    private static func drawImage(seed: Int) -> NSImage {
         let size = NSSize(width: 1920, height: 1200)
         let palette = palettes[((seed % palettes.count) + palettes.count) % palettes.count]
         let image = NSImage(size: size)
