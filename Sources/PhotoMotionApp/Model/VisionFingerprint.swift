@@ -42,15 +42,23 @@ nonisolated enum VisionFingerprint {
     private static let cacheLock = NSLock()
 
     static func vector(forFileAt url: URL) -> [Float]? {
-        let key = "\(FolderScanner.dedupKey(url))|vision"
+        let key = FingerprintStore.key(for: url)
         cacheLock.lock()
         let hit = cache[key]
         cacheLock.unlock()
         if let hit { return hit }
+        // Persistent DB hit: no recompute across launches.
+        if let stored = FingerprintStore.shared.vision(forKey: key) {
+            cacheLock.lock()
+            cache[key] = stored
+            cacheLock.unlock()
+            return stored
+        }
         guard let vector = computeVector(forFileAt: url) else { return nil }
         cacheLock.lock()
         cache[key] = vector
         cacheLock.unlock()
+        FingerprintStore.shared.save(dhash: nil, vision: vector, for: url)
         return vector
     }
 

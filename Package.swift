@@ -15,7 +15,9 @@ let package = Package(
         .executableTarget(
             name: "PhotoMotionApp",
             path: "Sources/PhotoMotionApp",
-            swiftSettings: [.defaultIsolation(MainActor.self)]
+            swiftSettings: [.defaultIsolation(MainActor.self)],
+            // FingerprintStore persists dHash/Vision vectors in SQLite.
+            linkerSettings: [.linkedLibrary("sqlite3")]
         ),
         .testTarget(
             name: "PhotoMotionTests",

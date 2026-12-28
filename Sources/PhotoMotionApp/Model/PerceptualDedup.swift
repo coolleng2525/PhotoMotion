@@ -70,18 +70,23 @@ nonisolated enum PerceptualHash {
         let hit = cache[key]
         cacheLock.unlock()
         if let hit { return hit }
+        // Persistent DB hit: no recompute across launches.
+        if let stored = FingerprintStore.shared.dhash(forKey: key) {
+            cacheLock.lock()
+            cache[key] = stored
+            cacheLock.unlock()
+            return stored
+        }
         guard let hash = computeDHash(forFileAt: url) else { return nil }
         cacheLock.lock()
         cache[key] = hash
         cacheLock.unlock()
+        FingerprintStore.shared.save(dhash: hash, vision: nil, for: url)
         return hash
     }
 
     private static func cacheKey(for url: URL) -> String {
-        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-        let size = values?.fileSize ?? 0
-        let mtime = values?.contentModificationDate?.timeIntervalSince1970 ?? 0
-        return "\(FolderScanner.dedupKey(url))|\(size)|\(Int(mtime))"
+        FingerprintStore.key(for: url)
     }
 
     private static func computeDHash(forFileAt url: URL) -> UInt64? {
@@ -100,12 +105,17 @@ nonisolated enum PerceptualHash {
 
     static func dHash(for cg: CGImage) -> UInt64? {
         let width = 9, height = 8
-        // Explicit buffer: CGContext does not copy the pixel store, so its
-        // lifetime must be managed for as long as the context exists.
-        let pixels = UnsafeMutablePointer<UInt8>.allocate(capacity: width * height)
-        pixels.initialize(repeating: 0, count: width * height)
+        // NOTE: bytesPerRow must be padded to a 16-byte stride. CoreGraphics
+        // may write rows at an aligned stride regardless of the requested
+        // 9-byte row, overflowing a tightly-sized buffer and corrupting the
+        // heap (this caused EXC_BAD_ACCESS in objc_release at pool drain).
+        // Allocate with stride padding plus slack, and read back via stride.
+        let stride = 16
+        let capacity = stride * height + 64
+        let pixels = UnsafeMutablePointer<UInt8>.allocate(capacity: capacity)
+        pixels.initialize(repeating: 0, count: capacity)
         defer {
-            pixels.deinitialize(count: width * height)
+            pixels.deinitialize(count: capacity)
             pixels.deallocate()
         }
         guard let context = CGContext(
@@ -113,7 +123,7 @@ nonisolated enum PerceptualHash {
             width: width,
             height: height,
             bitsPerComponent: 8,
-            bytesPerRow: width,
+            bytesPerRow: stride,
             space: CGColorSpaceCreateDeviceGray(),
             bitmapInfo: CGImageAlphaInfo.none.rawValue
         ) else { return nil }
@@ -124,7 +134,7 @@ nonisolated enum PerceptualHash {
         for y in 0..<height {
             for x in 0..<(width - 1) {
                 hash <<= 1
-                if pixels[y * width + x] > pixels[y * width + x + 1] {
+                if pixels[y * stride + x] > pixels[y * stride + x + 1] {
                     hash |= 1
                 }
             }

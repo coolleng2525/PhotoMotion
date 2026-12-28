@@ -52,6 +52,8 @@ final class SlideshowModel: ObservableObject {
         didSet { persistSearchSettings() }
     }
     @Published private(set) var isSearching: Bool = false
+    /// Pure-image display: only the photo, no chrome (session-only).
+    @Published var isPureImageMode: Bool = false
     @Published private(set) var cachePhotoCount: Int = ImageCacheStore.shared.count
     @Published private(set) var cacheByteCount: Int = ImageCacheStore.shared.totalBytes
 
@@ -269,6 +271,11 @@ final class SlideshowModel: ObservableObject {
     func refreshCurrentTheme() async {
         guard let theme = currentTheme else { return }
         await loadThemePhotos(theme)
+    }
+
+    func clearFingerprintDatabase() {
+        FingerprintStore.shared.clearAll()
+        statusMessage = "指纹数据库已清空（下次分辨相似图片时会重新计算并存回）"
     }
 
     func clearImageCache() {

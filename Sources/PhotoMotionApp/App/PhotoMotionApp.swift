@@ -79,6 +79,19 @@ struct PhotoMotionApp: App {
             }
 
             CommandMenu("显示模式") {
+                Button {
+                    model.isPureImageMode.toggle()
+                } label: {
+                    HStack {
+                        Text("纯图片显示（只看图片）")
+                        if model.isPureImageMode {
+                            Spacer()
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+                Divider()
                 ForEach(DisplayMode.allCases) { mode in
                     Button {
                         model.mode = mode

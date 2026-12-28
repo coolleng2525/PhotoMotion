@@ -10,19 +10,28 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var searchText: String = ""
     @State private var isWindowZoomed: Bool = false
+    @State private var pureControlsVisible: Bool = false
+    @State private var pureHideTask: Task<Void, Never>?
 
     var body: some View {
-        VStack(spacing: 0) {
-            headerBar
-            themeBar
-            if model.isEmpty {
-                emptyState
+        Group {
+            if model.isPureImageMode, model.mode == .window, !model.isEmpty {
+                pureImageView
             } else {
-                SlideshowView(model: model)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                playlistStrip
+                VStack(spacing: 0) {
+                    headerBar
+                    themeBar
+                    if model.isEmpty {
+                        emptyState
+                    } else {
+                        SlideshowView(model: model)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .onTapGesture(count: 2) { enterPureImage() }
+                        playlistStrip
+                    }
+                    controlBar
+                }
             }
-            controlBar
         }
         .frame(minWidth: 880, minHeight: 580)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -59,6 +68,10 @@ struct ContentView: View {
         .onKeyPress(.space) {
             model.togglePlaying()
             return .handled
+        }
+        .onKeyPress(.escape) {
+            if model.isPureImageMode { exitPureImage(); return .handled }
+            return .ignored
         }
         .onKeyPress(.leftArrow) { model.goPrevious(); return .handled }
         .onKeyPress(.rightArrow) { model.goNext(); return .handled }
@@ -335,6 +348,14 @@ struct ContentView: View {
             Spacer()
 
             Button {
+                enterPureImage()
+            } label: {
+                Image(systemName: "eye")
+            }
+            .disabled(model.isEmpty)
+            .help("纯图片模式：只显示图片，隐藏所有控件（双击图片也可进入，Esc 退出）")
+
+            Button {
                 toggleMaximize()
             } label: {
                 Image(systemName: isWindowZoomed ? "arrow.down.right.arrow.up.left" : "arrow.up.left.arrow.down.right")
@@ -344,6 +365,113 @@ struct ContentView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .background(.ultraThinMaterial)
+    }
+
+
+    // MARK: - Pure image mode (photo only, no chrome)
+
+    private var pureImageView: some View {
+        ZStack(alignment: .bottom) {
+            // inWallpaper: true hides the caption/counter overlay too.
+            SlideshowView(model: model, inWallpaper: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if pureControlsVisible {
+                pureFloatingControls
+                    .padding(.bottom, 20)
+                    .transition(.opacity)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { exitPureImage() }
+        .onContinuousHover { phase in
+            switch phase {
+            case .active:
+                showPureControlsTemporarily()
+            case .ended:
+                schedulePureHide(after: 1.2)
+            @unknown default:
+                break
+            }
+        }
+        .onAppear { enterPureImageState() }
+        .onDisappear {
+            pureHideTask?.cancel()
+            pureHideTask = nil
+        }
+    }
+
+    private var pureFloatingControls: some View {
+        HStack(spacing: 16) {
+            Button { exitPureImage() } label: {
+                Label("退出纯图片", systemImage: "eye.slash")
+            }
+            .help("退出纯图片（Esc）")
+
+            Divider().frame(height: 18)
+
+            Button { model.goPrevious() } label: { Image(systemName: "backward.frame.fill") }
+                .help("上一张 (←)")
+            Button { model.togglePlaying() } label: {
+                Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                    .frame(width: 18)
+            }
+            .help(model.isPlaying ? "暂停 (空格)" : "播放 (空格)")
+            Button { model.goNext() } label: { Image(systemName: "forward.frame.fill") }
+                .help("下一张 (→)")
+
+            if !model.photos.isEmpty {
+                Text("\(model.currentIndex + 1) / \(model.photos.count)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+
+            Divider().frame(height: 18)
+
+            Button { toggleMaximize() } label: {
+                Image(systemName: isWindowZoomed ? "arrow.down.right.arrow.up.left" : "arrow.up.left.arrow.down.right")
+            }
+            .help(isWindowZoomed ? "还原窗口大小" : "最大化窗口")
+        }
+        .font(.system(size: 15))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.35), radius: 12, x: 0, y: 4)
+    }
+
+    private func enterPureImage() {
+        guard !model.isEmpty, model.mode == .window else { return }
+        model.isPureImageMode = true
+    }
+
+    private func enterPureImageState() {
+        pureControlsVisible = true
+        NSCursor.setHiddenUntilMouseMoves(true)
+        schedulePureHide(after: 2.5)
+    }
+
+    private func exitPureImage() {
+        pureHideTask?.cancel()
+        pureHideTask = nil
+        pureControlsVisible = false
+        model.isPureImageMode = false
+    }
+
+    private func showPureControlsTemporarily() {
+        pureControlsVisible = true
+        schedulePureHide(after: 2.5)
+    }
+
+    private func schedulePureHide(after seconds: Double) {
+        pureHideTask?.cancel()
+        pureHideTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.35)) {
+                pureControlsVisible = false
+            }
+            NSCursor.setHiddenUntilMouseMoves(true)
+        }
     }
 
     // MARK: - Actions

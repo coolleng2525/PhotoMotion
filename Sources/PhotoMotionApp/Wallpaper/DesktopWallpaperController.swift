@@ -49,6 +49,11 @@ final class DesktopWallpaperController: ObservableObject {
             )
             // Just above the true desktop background, below desktop icons.
             window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)))
+            // We own these windows through the `windows` array (ARC). With
+            // the default releasedWhenClosed=true, close() sends an extra
+            // release and our array's release then hits a deallocated
+            // window (zombie-confirmed EXC_BAD_ACCESS in objc_release).
+            window.isReleasedWhenClosed = false
             window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
             window.backgroundColor = .black
             window.isOpaque = true

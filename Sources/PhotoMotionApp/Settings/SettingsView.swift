@@ -165,6 +165,15 @@ struct SettingsView: View {
                     }
                 }
             }
+            Section("指纹数据库") {
+                Text("每张照片的感知指纹（dHash + Vision 向量）存在本机 SQLite 数据库（~/Library/Application Support/PhotoMotion/fingerprints.sqlite），重启不用重算。文件变化后会自动换新行。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("清空指纹数据库", role: .destructive) {
+                    model.clearFingerprintDatabase()
+                }
+            }
             Section("本地文件夹照片") {
                 Text("你拖入文件夹的照片不会被复制进缓存、也不会被清理；缓存只针对网上搜图下载的图片。")
                     .font(.system(size: 11))
