@@ -47,8 +47,11 @@ final class DesktopWallpaperController: ObservableObject {
                 backing: .buffered,
                 defer: false
             )
-            // Just above the true desktop background, below desktop icons.
-            window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)))
+            // Just below desktop icons, safely above the static wallpaper
+            // picture window ("墙纸", two levels under the raw desktop level)
+            // and the Dock's desktop window: at the raw desktop level this
+            // window can end up buried behind the static picture.
+            window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1)
             // We own these windows through the `windows` array (ARC). With
             // the default releasedWhenClosed=true, close() sends an extra
             // release and our array's release then hits a deallocated
@@ -64,7 +67,7 @@ final class DesktopWallpaperController: ObservableObject {
             hosting.frame = NSRect(origin: .zero, size: screen.frame.size)
             hosting.autoresizingMask = [.width, .height]
             window.contentView = hosting
-            window.orderBack(nil)
+            window.orderFrontRegardless()
             windows.append(window)
         }
     }

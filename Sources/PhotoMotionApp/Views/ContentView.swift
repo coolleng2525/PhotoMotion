@@ -17,6 +17,7 @@ struct ContentView: View {
     @FocusState private var pureSearchFocused: Bool
     @FocusState private var searchFocused: Bool
     @FocusState private var contentFocused: Bool
+    @State private var autoMinimizedMainWindow: Bool = false
 
     var body: some View {
         Group {
@@ -579,11 +580,25 @@ struct ContentView: View {
 
     private func syncMode() {
         wallpaper.setEnabled(model.mode == .dynamicWallpaper, model: model)
+        if model.mode == .dynamicWallpaper {
+            // The desktop slideshow sits behind the main window; without
+            // this, toggling the mode appears to do nothing at all (the
+            // maximized window simply covers the desktop).
+            if let window = NSApp.mainWindow, !window.isMiniaturized {
+                window.miniaturize(nil)
+                autoMinimizedMainWindow = true
+            }
+            if model.isEmpty {
+                model.statusMessage = "动态壁纸已开启 — 拖入照片文件夹就会在桌面动起来"
+            } else {
+                model.statusMessage = "动态壁纸播放中 — 主窗口已收起，点程序坞图标恢复（不要按 ⌘H，会把桌面壁纸一起隐藏）"
+            }
+        } else if autoMinimizedMainWindow {
+            NSApp.mainWindow?.deminiaturize(nil)
+            autoMinimizedMainWindow = false
+        }
         if model.mode == .systemWallpaper {
             syncSystemWallpaper()
-        }
-        if model.mode == .dynamicWallpaper, model.isEmpty {
-            model.statusMessage = "动态壁纸已开启 — 拖入照片文件夹就会在桌面动起来"
         }
     }
 
