@@ -1,0 +1,74 @@
+import AppKit
+import SwiftUI
+
+/// Dynamic-wallpaper mode: one borderless, click-through window per screen
+/// parked at the desktop window level — above the system wallpaper image,
+/// below desktop icons — hosting the same slideshow. This is what makes the
+/// wallpaper *move* (Ken Burns + cross-fade), unlike a static
+/// `setDesktopImageURL` assignment.
+@MainActor
+final class DesktopWallpaperController: ObservableObject {
+    @Published private(set) var isEnabled = false
+    private var windows: [NSWindow] = []
+    private var model: SlideshowModel?
+    private var screenObserver: NSObjectProtocol?
+
+    func setEnabled(_ enabled: Bool, model: SlideshowModel) {
+        self.model = model
+        isEnabled = enabled
+        if enabled {
+            rebuild()
+            if screenObserver == nil {
+                screenObserver = NotificationCenter.default.addObserver(
+                    forName: NSApplication.didChangeScreenParametersNotification,
+                    object: nil, queue: .main
+                ) { [weak self] _ in
+                    Task { @MainActor [weak self] in self?.rebuild() }
+                }
+            }
+        } else {
+            tearDown()
+            if let screenObserver {
+                NotificationCenter.default.removeObserver(screenObserver)
+                self.screenObserver = nil
+            }
+        }
+    }
+
+    func rebuild() {
+        guard isEnabled || model != nil, let model else { return }
+        tearDown()
+        guard isEnabled else { return }
+        for screen in NSScreen.screens {
+            let window = NSWindow(
+                contentRect: screen.frame,
+                styleMask: .borderless,
+                backing: .buffered,
+                defer: false
+            )
+            // Just above the true desktop background, below desktop icons.
+            window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)))
+            window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+            window.backgroundColor = .black
+            window.isOpaque = true
+            window.hasShadow = false
+            window.ignoresMouseEvents = true
+            window.setFrame(screen.frame, display: true)
+            let hosting = NSHostingView(rootView: SlideshowView(model: model, inWallpaper: true))
+            hosting.frame = NSRect(origin: .zero, size: screen.frame.size)
+            hosting.autoresizingMask = [.width, .height]
+            window.contentView = hosting
+            window.orderBack(nil)
+            windows.append(window)
+        }
+    }
+
+    private func tearDown() {
+        for window in windows {
+            window.orderOut(nil)
+            window.contentView = nil
+            window.close()
+        }
+        windows = []
+    }
+}

@@ -1,0 +1,6 @@
+.build/
+build.noindex/
+.sign-id
+.env
+.DS_Store
+xcuserdata/

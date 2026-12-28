@@ -1,0 +1,119 @@
+# PhotoMotion — 照片动态显示
+
+原生 macOS（Swift 6 / SwiftUI）照片动态显示 app，结构参考 [Perglasses](https://github.com/coolleng2525/perglasses)：
+单个 SwiftPM 可执行 target，`scripts/build.sh` 打成签名 `.app`。
+
+它能做三件事：**在窗口里动态播放照片**（淡入淡出 + Ken Burns 推拉动效）、
+**把照片变成会动的桌面壁纸**、**按主题从网上搜图并离线缓存播放**。
+播放前还会用感知指纹 + 本机 AI 图像特征分辨并去掉过于相似的图片。
+
+## 功能一览
+
+| 区域 | 能力 |
+|---|---|
+| 显示模式 | 窗口播放（含全屏、悬浮置顶小窗） / 动态壁纸（桌面层动画窗口） / 系统壁纸（定时更换真实桌面图片），共享同一个播放引擎，切换不中断 |
+| 照片来源 | 本地文件夹拖拽导入、网上主题搜图、任意关键词搜图、内置演示照片 |
+| 主题搜图 | 9 个预置主题（可编辑/新建/删除），Openverse · Wikimedia Commons · Picsum 免密钥搜索源；Google / Unsplash 可选（填自己的密钥） |
+| 本地缓存 | 搜过的图下载到 `~/Library/Caches/PhotoMotionImages`；先显缓存再联网更新，断网可看，上限自动淘汰（100 MB / 500 MB / 1 GB / 不限） |
+| 相似图分辨 | dHash 感知指纹、Apple Vision 本机 AI 特征指纹、或混合判断；同一照片的不同版本只保留画质最高的一张 |
+| 播放控制 | 播放/暂停、上下张、随机、间隔 2–30 秒、6 种动效、铺满/完整显示、缩略图列表点击跳转、键盘快捷键 |
+
+## 三种显示模式（底部控制栏或「显示模式」菜单切换）
+
+| 模式 | 说明 |
+|---|---|
+| **窗口** | 在主窗口里轮播：淡入淡出过渡 + Ken Burns 动效（推近/拉远/左右平移）。支持全屏、悬浮置顶小窗、空格播放/暂停、←/→切换 |
+| **动态壁纸** | 每块屏幕一张桌面层级的无边框窗口（图标之下、系统壁纸之上），真正会动的壁纸；主窗口保留作控制面板 |
+| **系统壁纸** | 把当前照片设为真实桌面图片（`NSWorkspace.setDesktopImageURL`），按间隔自动换下一张 |
+
+## 照片来源
+
+### 本地文件夹
+
+- 把照片文件或**文件夹**直接拖到窗口上（有虚线提示）
+- 「选择文件夹…」(⌘O) / 「添加照片…」按钮
+- 首次启动可点「使用演示照片」：6 张代码生成的渐变风景图，立刻能看动效
+- 支持 JPG / PNG / HEIC / GIF / WebP / TIFF / BMP / AVIF；可选包含子文件夹；解码时自动降采样到显示尺寸，大图不卡内存
+
+### 主题搜图（网上搜索 + 本地缓存）
+
+- 窗口顶部有一排**主题 chips**（自然风光/海洋日落/城市夜景/萌宠/美食等 9 个预置），点一下就按主题关键词去网上搜图；也可以在旁边的搜索框里输任意关键词回车直接搜
+- 顶部菜单也有「主题」菜单；设置窗口按 ⌘, 或点主窗口右上齿轮打开
+- 搜索源（设置 → 搜索源）：**自动**依次尝试 Openverse → Wikimedia Commons → Picsum 兜底图库（全部免密钥）；单个主题也可指定来源
+- **Google 图片搜索**是支持的：设置 → 搜索源里填入 Google Programmable Search Engine 的 API Key + cx 后选 Google；Unsplash 同理填 Access Key。不填密钥时不会选它们
+- 下载的图片落到本地缓存 `~/Library/Caches/PhotoMotionImages`（含署名/来源索引，窗口左下角会显示作者）：**先显示缓存里的老照片，再联网补新图**；断网时搜过的主题直接用缓存；超过上限自动淘汰最旧的
+- 上次的文件夹/主题、间隔、动效、随机、模式都会记住，下次自动恢复
+
+## 相似图片分辨
+
+判断“过于相似”的有两种信号（设置 → 搜索源 →「判断方式」选其一，默认混合）：
+
+| 判断方式 | 原理 | 特点 |
+|---|---|---|
+| 感知指纹 | dHash：9×8 灰度差分哈希，比汉明距离（阈值 4/8/12） | 快；对缩放/重压缩敏感，对裁剪不敏感 |
+| Apple Vision AI | `VNGenerateImageFeaturePrintRequest` 本机神经网络的 768 维图像特征，比欧式距离（阈值 0.5/0.65/0.8） | **不下载模型、不要密钥、完全本地**；同图裁剪也能认出 |
+| 混合（推荐） | 任一信号判定相似即去重 | 两种副本都抓得住 |
+
+阈值由灵敏度控制（关闭/宽松/标准/严格，在设置里调，主窗口控制栏和「主题」菜单有快捷开关）：
+同一照片的不同版本、连拍里几乎一样的画面，只保留画质最高的一张（像素数多者优先，再比文件大小），
+原文件不删除，只是不进播放列表；去掉的张数会写在状态栏。
+
+Vision 距离阈值是按真实照片实测校准的：缩放副本 ≈ 0.40、中心裁剪 50% ≈ 0.60、无关照片 ≈ 0.95+；
+“严格”档（0.8）会把两张同类但不同的照片（如两张不同的猫）也合并，“标准”档（0.65）不会。
+
+> 开源模型的路线：CLIP / SigLIP / DINOv2 这类开源视觉嵌入（CoreML）可插拔在
+> `ImageFingerprintComputer` 上作为第四种判断方式，接口与阈值都已抽象好；
+> 当前 Vision 方案的模型权重随 macOS 系统内置（非开源权重），换取零下载、零密钥。
+
+## 构建与运行
+
+要求：macOS 14+、Xcode / Swift 6.2 工具链。
+
+```bash
+git clone https://github.com/coolleng2525/PhotoMotion.git
+cd PhotoMotion
+
+swift test                    # 35 个单元测试（扫描、Ken Burns、主题/搜索源解析、本地缓存、相似图分辨含 Vision AI）
+bash scripts/build.sh         # 生成 build.noindex/PhotoMotion.app（ad-hoc 签名）
+open build.noindex/PhotoMotion.app
+```
+
+签名身份：默认 ad-hoc；有开发者证书时可用 `SIGN_ID="Developer ID Application: …" bash scripts/build.sh`
+（或把身份写在一行 `.sign-id` 文件里，参照 Perglasses 的做法，该文件已 gitignore）。
+
+图标生成：`swift scripts/make-icon.swift && iconutil -c icns Resources/AppIcon.iconset -o Resources/AppIcon.icns`
+
+## 结构（对照 Perglasses）
+
+```text
+Sources/PhotoMotionApp/
+├── App/PhotoMotionApp.swift                 # @main，窗口组 + 主题/显示模式菜单 + 设置场景
+├── Model/SlideshowModel.swift               # 播放状态机 + 持久化 + 单一定时器 + 主题状态
+├── Model/PhotoLoader.swift                  # CGImageSource 降采样解码 + 内存缓存
+├── Model/FolderScanner.swift                # 纯逻辑扫描/去重（可测）
+├── Model/KenBurns.swift                     # 动效规格（纯逻辑）
+├── Model/PerceptualDedup.swift              # dHash 感知指纹 + 相似去重（保留高清代表）
+├── Model/VisionFingerprint.swift            # Apple Vision AI 特征指纹 + 判断引擎（指纹/AI/混合）
+├── Model/PhotoItem.swift                    # 照片条目（含远程来源/署名）
+├── Model/PhotoTheme.swift                   # 主题、搜索设置、预置主题
+├── Views/ContentView.swift                  # 主窗口 UI：拖拽、主题条、播放列表、控制栏
+├── Views/SlideshowView.swift                # 画布：交叉淡化 + Ken Burns
+├── Networking/PhotoSearchProvider.swift     # Openverse/Wikimedia/Picsum/Google/Unsplash 搜索源
+├── Networking/ImageCacheStore.swift         # 本地图片缓存（SHA256 文件名 + index.json，可裁剪）
+├── Networking/ThemeService.swift            # 主题搜图 → 下载入缓存 → 分辨相似 → 播放列表
+├── Settings/SettingsView.swift              # 设置：主题关键词 / 搜索源与密钥 / 相似分辨 / 本地缓存
+├── Wallpaper/DesktopWallpaperController.swift  # 桌面层动画窗口
+├── Wallpaper/SystemWallpaper.swift          # 系统壁纸设置
+└── Demo/DemoPhotos.swift                    # 代码生成演示照片
+```
+
+## 已知边界（v1）
+
+- 动态壁纸层需要 app 保持运行；关掉 app 即恢复系统壁纸画面。登录自启未做（如需可在「系统设置 > 通用 > 登录项」把 app 加进去）。
+- 照片图库（Photos.app）尚未接入；当前来源是本地文件夹 + 按主题网上搜图。
+- Google/Unsplash 密钥只存在本机 UserDefaults，不上传任何服务器；Openverse 等免密钥源无需配置。
+- 指纹（dHash/Vision 向量）只在内存中缓存，每次启动会重新计算（单张为毫秒级）。
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
