@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var pureSearchText: String = ""
     @FocusState private var pureSearchFocused: Bool
     @FocusState private var searchFocused: Bool
+    @FocusState private var contentFocused: Bool
 
     var body: some View {
         Group {
@@ -31,6 +32,7 @@ struct ContentView: View {
                         SlideshowView(model: model)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .onTapGesture(count: 2) { enterPureImage() }
+                            .simultaneousGesture(TapGesture().onEnded { contentFocused = true })
                         playlistStrip
                     }
                     controlBar
@@ -69,6 +71,7 @@ struct ContentView: View {
         .onChange(of: model.mode) { _, _ in syncMode() }
         .onChange(of: model.currentIndex) { _, _ in syncSystemWallpaper() }
         .focusable()
+        .focused($contentFocused)
         .onKeyPress(.space) {
             // While editing a search field, Space belongs to the text
             // (keyword separator / IME commit), not to play-pause.
@@ -404,6 +407,7 @@ struct ContentView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { exitPureImage() }
+        .simultaneousGesture(TapGesture().onEnded { contentFocused = true })
         .onContinuousHover { phase in
             switch phase {
             case .active:

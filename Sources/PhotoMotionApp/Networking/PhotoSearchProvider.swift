@@ -23,19 +23,21 @@ nonisolated enum SearchError: LocalizedError {
 /// Pure URL builders + response parsers, split out so they are unit-testable
 /// without any network access.
 nonisolated enum ProviderURLs {
-    static func openverse(keyword: String, count: Int) -> URL {
+    static func openverse(keyword: String, count: Int, page: Int = 1) -> URL {
         var components = URLComponents(string: "https://api.openverse.org/v1/images/")!
-        components.queryItems = [
+        var items = [
             URLQueryItem(name: "q", value: keyword),
             URLQueryItem(name: "page_size", value: String(max(count, 1))),
             URLQueryItem(name: "license_type", value: "all"),
         ]
+        if page > 1 { items.append(URLQueryItem(name: "page", value: String(page))) }
+        components.queryItems = items
         return components.url!
     }
 
-    static func wikimedia(keyword: String, count: Int) -> URL {
+    static func wikimedia(keyword: String, count: Int, offset: Int = 0) -> URL {
         var components = URLComponents(string: "https://commons.wikimedia.org/w/api.php")!
-        components.queryItems = [
+        var items = [
             URLQueryItem(name: "action", value: "query"),
             URLQueryItem(name: "format", value: "json"),
             URLQueryItem(name: "generator", value: "search"),
@@ -46,6 +48,8 @@ nonisolated enum ProviderURLs {
             URLQueryItem(name: "iiprop", value: "url"),
             URLQueryItem(name: "iiurlwidth", value: "1600"),
         ]
+        if offset > 0 { items.append(URLQueryItem(name: "gsroffset", value: String(offset))) }
+        components.queryItems = items
         return components.url!
     }
 
@@ -72,14 +76,16 @@ nonisolated enum ProviderURLs {
         return components.url!
     }
 
-    static func unsplash(keyword: String, count: Int, accessKey: String) -> URL {
+    static func unsplash(keyword: String, count: Int, accessKey: String, page: Int = 1) -> URL {
         var components = URLComponents(string: "https://api.unsplash.com/search/photos")!
-        components.queryItems = [
+        var items = [
             URLQueryItem(name: "query", value: keyword),
             URLQueryItem(name: "per_page", value: String(min(max(count, 1), 30))),
             URLQueryItem(name: "orientation", value: "landscape"),
             URLQueryItem(name: "client_id", value: accessKey),
         ]
+        if page > 1 { items.append(URLQueryItem(name: "page", value: String(page))) }
+        components.queryItems = items
         return components.url!
     }
 }
@@ -232,9 +238,13 @@ private func httpGet(_ url: URL, headers: [String: String] = [:]) async throws -
 }
 
 nonisolated struct OpenverseProvider: PhotoSearchProvider {
+    var variant: Int = 0
     var providerID: SearchProviderID { .openverse }
     func search(keyword: String, keywords: [String], count: Int) async throws -> [RemotePhoto] {
-        let data = try await httpGet(ProviderURLs.openverse(keyword: keyword, count: count))
+        // Variety refreshes (variant > 0) walk deeper result pages instead
+        // of always returning the same top hits.
+        let page = variant > 0 ? (variant % 50) + 1 : 1
+        let data = try await httpGet(ProviderURLs.openverse(keyword: keyword, count: count, page: page))
         let results = try ProviderParsers.parseOpenverse(data)
         if results.isEmpty { throw SearchError.noResults(provider: "Openverse", keyword: keyword) }
         return results
@@ -242,9 +252,11 @@ nonisolated struct OpenverseProvider: PhotoSearchProvider {
 }
 
 nonisolated struct WikimediaProvider: PhotoSearchProvider {
+    var variant: Int = 0
     var providerID: SearchProviderID { .wikimedia }
     func search(keyword: String, keywords: [String], count: Int) async throws -> [RemotePhoto] {
-        let data = try await httpGet(ProviderURLs.wikimedia(keyword: keyword, count: count))
+        let offset = variant > 0 ? (variant % 20) * 50 : 0
+        let data = try await httpGet(ProviderURLs.wikimedia(keyword: keyword, count: count, offset: offset))
         let results = try ProviderParsers.parseWikimedia(data)
         if results.isEmpty { throw SearchError.noResults(provider: "Wikimedia Commons", keyword: keyword) }
         return results
@@ -256,11 +268,16 @@ nonisolated struct WikimediaProvider: PhotoSearchProvider {
 /// serves as the last-resort fallback in the auto chain and is labelled as
 /// such in the credit line.
 nonisolated struct PicsumProvider: PhotoSearchProvider {
+    var variant: Int = 0
     var providerID: SearchProviderID { .picsum }
     func search(keyword: String, keywords: [String], count: Int) async throws -> [RemotePhoto] {
-        (0..<max(count, 1)).map { index in
-            RemotePhoto(
-                remoteURL: ProviderURLs.picsum(seed: "\(keyword)-\(index)"),
+        // Variety refreshes use a per-round unique seed, so every round
+        // downloads genuinely different photos instead of the same set.
+        let stamp = Int(Date().timeIntervalSince1970)
+        return (0..<max(count, 1)).map { index in
+            let seed = variant > 0 ? "\(keyword)-v\(variant)-\(index)-\(stamp)" : "\(keyword)-\(index)"
+            return RemotePhoto(
+                remoteURL: ProviderURLs.picsum(seed: seed),
                 title: "\(keyword) · Picsum 随机图库",
                 credit: "Picsum",
                 sourcePageURL: nil,
@@ -272,6 +289,7 @@ nonisolated struct PicsumProvider: PhotoSearchProvider {
 
 nonisolated struct GoogleProvider: PhotoSearchProvider {
     var settings: SearchSettings
+    var variant: Int = 0
     var providerID: SearchProviderID { .google }
     func search(keyword: String, keywords: [String], count: Int) async throws -> [RemotePhoto] {
         guard !settings.googleAPIKey.isEmpty, !settings.googleCX.isEmpty else {
@@ -279,8 +297,10 @@ nonisolated struct GoogleProvider: PhotoSearchProvider {
         }
         // Google Custom Search returns at most 10 images per request.
         var collected: [RemotePhoto] = []
-        var start = 1
-        while collected.count < count {
+        // Variety refreshes rotate the result window (1, 11, 21, ... 81)
+        // so each round pulls a different slice, not the same top hits.
+        var start = variant > 0 ? 1 + (variant % 9) * 10 : 1
+        while collected.count < count && start <= 91 {
             var url = ProviderURLs.google(keyword: keyword, count: min(10, count - collected.count), apiKey: settings.googleAPIKey, cx: settings.googleCX)
             if start > 1 {
                 var components = URLComponents(url: url, resolvingAgainstBaseURL: false)!
@@ -300,13 +320,14 @@ nonisolated struct GoogleProvider: PhotoSearchProvider {
 
 nonisolated struct UnsplashProvider: PhotoSearchProvider {
     var settings: SearchSettings
+    var variant: Int = 0
     var providerID: SearchProviderID { .unsplash }
     func search(keyword: String, keywords: [String], count: Int) async throws -> [RemotePhoto] {
         guard !settings.unsplashAccessKey.isEmpty else {
             throw SearchError.missingConfiguration("Unsplash 需要在「设置 > 搜索源」里填入 Access Key")
         }
         let data = try await httpGet(
-            ProviderURLs.unsplash(keyword: keyword, count: count, accessKey: settings.unsplashAccessKey)
+            ProviderURLs.unsplash(keyword: keyword, count: count, accessKey: settings.unsplashAccessKey, page: variant + 1)
         )
         let results = try ProviderParsers.parseUnsplash(data)
         if results.isEmpty { throw SearchError.noResults(provider: "Unsplash", keyword: keyword) }
@@ -315,13 +336,13 @@ nonisolated struct UnsplashProvider: PhotoSearchProvider {
 }
 
 nonisolated enum PhotoSearchFactory {
-    static func provider(for id: SearchProviderID, settings: SearchSettings) -> any PhotoSearchProvider {
+    static func provider(for id: SearchProviderID, settings: SearchSettings, variant: Int = 0) -> any PhotoSearchProvider {
         switch id {
-        case .auto, .openverse: return OpenverseProvider()
-        case .wikimedia: return WikimediaProvider()
-        case .picsum: return PicsumProvider()
-        case .google: return GoogleProvider(settings: settings)
-        case .unsplash: return UnsplashProvider(settings: settings)
+        case .auto, .openverse: return OpenverseProvider(variant: variant)
+        case .wikimedia: return WikimediaProvider(variant: variant)
+        case .picsum: return PicsumProvider(variant: variant)
+        case .google: return GoogleProvider(settings: settings, variant: variant)
+        case .unsplash: return UnsplashProvider(settings: settings, variant: variant)
         }
     }
 

@@ -45,41 +45,85 @@ struct GalleryUpdatePlannerTests {
         let future = now.addingTimeInterval(3600)
 
         #expect(GalleryUpdatePlanner.shouldAutoRefresh(
-            now: now, nextRefreshAt: due, intervalHours: 6,
+            now: now, nextRefreshAt: due, intervalMinutes: 360,
             enabled: true, hasTheme: true, isBusy: false))
         #expect(!GalleryUpdatePlanner.shouldAutoRefresh(
-            now: now, nextRefreshAt: due, intervalHours: 6,
+            now: now, nextRefreshAt: due, intervalMinutes: 360,
             enabled: false, hasTheme: true, isBusy: false))
         #expect(!GalleryUpdatePlanner.shouldAutoRefresh(
-            now: now, nextRefreshAt: due, intervalHours: 0,
+            now: now, nextRefreshAt: due, intervalMinutes: 0,
             enabled: true, hasTheme: true, isBusy: false))
         #expect(!GalleryUpdatePlanner.shouldAutoRefresh(
-            now: now, nextRefreshAt: due, intervalHours: 6,
+            now: now, nextRefreshAt: due, intervalMinutes: 360,
             enabled: true, hasTheme: false, isBusy: false))
         #expect(!GalleryUpdatePlanner.shouldAutoRefresh(
-            now: now, nextRefreshAt: due, intervalHours: 6,
+            now: now, nextRefreshAt: due, intervalMinutes: 360,
             enabled: true, hasTheme: true, isBusy: true))
         #expect(!GalleryUpdatePlanner.shouldAutoRefresh(
-            now: now, nextRefreshAt: future, intervalHours: 6,
+            now: now, nextRefreshAt: future, intervalMinutes: 360,
             enabled: true, hasTheme: true, isBusy: false))
         #expect(!GalleryUpdatePlanner.shouldAutoRefresh(
-            now: now, nextRefreshAt: nil, intervalHours: 6,
+            now: now, nextRefreshAt: nil, intervalMinutes: 360,
             enabled: true, hasTheme: true, isBusy: false))
     }
 
     @Test("next refresh date honors interval and off state")
     func nextDate() {
         let start = Date(timeIntervalSince1970: 0)
-        #expect(GalleryUpdatePlanner.nextRefreshDate(from: start, intervalHours: 6) == Date(timeIntervalSince1970: 21_600))
-        #expect(GalleryUpdatePlanner.nextRefreshDate(from: start, intervalHours: 0) == nil)
+        #expect(GalleryUpdatePlanner.nextRefreshDate(from: start, intervalMinutes: 360) == Date(timeIntervalSince1970: 21_600))
+        #expect(GalleryUpdatePlanner.nextRefreshDate(from: start, intervalMinutes: 0) == nil)
     }
 
-    @Test("older settings payloads default background updating on, 6h, folder watch on")
+    @Test("older settings payloads default background updating on, 30min, folder watch on")
     func backgroundDefaultsBackwardCompatible() throws {
         let oldJSON = Data(#"{"defaultProviderRaw":"auto"}"#.utf8)
         let decoded = try JSONDecoder().decode(SearchSettings.self, from: oldJSON)
         #expect(decoded.backgroundUpdateEnabled == true)
-        #expect(decoded.autoRefreshIntervalHours == 6)
+        #expect(decoded.autoRefreshIntervalMinutes == 30)
         #expect(decoded.watchFolderEnabled == true)
+    }
+
+    @Test("mergedAfterCurrent inserts fresh items right after the current photo")
+    func mergedAfterCurrentInserts() {
+        let result = GalleryUpdatePlanner.mergedAfterCurrent(
+            existing: ["a", "b", "c"].map(item),
+            newItems: ["b", "d", "e"].map(item),
+            currentIndex: 0,
+            maxItems: 240
+        )
+        #expect(result.items.map(\.id) == ["a", "d", "e", "b", "c"])
+        #expect(result.addedCount == 2)
+        #expect(result.currentIndex == 0)
+    }
+
+    @Test("mergedAfterCurrent trims oldest from front, preserving current photo")
+    func mergedAfterCurrentTrims() {
+        let result = GalleryUpdatePlanner.mergedAfterCurrent(
+            existing: ["a", "b", "c", "d"].map(item),
+            newItems: ["e", "f"].map(item),
+            currentIndex: 2,
+            maxItems: 4
+        )
+        #expect(result.items.map(\.id) == ["c", "e", "f", "d"])
+        #expect(result.currentIndex == 0)
+    }
+
+    @Test("mergedAfterCurrent leaves playlist untrimmed when current photo is in the oldest overflow")
+    func mergedAfterCurrentSkipsTrim() {
+        let result = GalleryUpdatePlanner.mergedAfterCurrent(
+            existing: ["a", "b", "c"].map(item),
+            newItems: ["d", "e", "f", "g"].map(item),
+            currentIndex: 0,
+            maxItems: 4
+        )
+        #expect(result.items.map(\.id) == ["a", "d", "e", "f", "g", "b", "c"])
+        #expect(result.currentIndex == 0)
+    }
+
+    @Test("legacy hours-based settings payload maps to minutes")
+    func legacyHoursMapToMinutes() throws {
+        let legacy = Data(#"{"autoRefreshIntervalHours":1}"#.utf8)
+        let decoded = try JSONDecoder().decode(SearchSettings.self, from: legacy)
+        #expect(decoded.autoRefreshIntervalMinutes == 60)
     }
 }

@@ -33,9 +33,14 @@ nonisolated enum ThemeService {
         theme: PhotoTheme,
         settings: SearchSettings,
         cache: ImageCacheStore = .shared,
+        variant: Int = 0,
         progress: @Sendable (String) -> Void = { _ in }
     ) async throws -> ThemeFetchResult {
-        let keywords = theme.keywords.isEmpty ? [theme.name] : theme.keywords
+        let allKeywords = theme.keywords.isEmpty ? [theme.name] : theme.keywords
+        // Variety refresh (variant > 0): ONE rotating keyword per round
+        // (plus rotated result pages in providers), so every round finds
+        // pictures the playlist hasn't seen instead of page 1 again.
+        let keywords = variant > 0 ? [allKeywords[variant % allKeywords.count]] : allKeywords
 
         // 1) Search every keyword, de-duplicated by remote URL.
         var remotes: [RemotePhoto] = []
@@ -44,7 +49,7 @@ nonisolated enum ThemeService {
         for keyword in keywords {
             progress("正在网上搜索「\(keyword)」…")
             do {
-                let found = try await search(keyword: keyword, keywords: keywords, theme: theme, settings: settings)
+                let found = try await search(keyword: keyword, keywords: keywords, theme: theme, settings: settings, variant: variant)
                 for photo in found where seen.insert(photo.remoteURL.absoluteString).inserted {
                     remotes.append(photo)
                 }
@@ -138,7 +143,8 @@ nonisolated enum ThemeService {
         keyword: String,
         keywords: [String],
         theme: PhotoTheme,
-        settings: SearchSettings
+        settings: SearchSettings,
+        variant: Int = 0
     ) async throws -> [RemotePhoto] {
         let count = max(theme.imageCount / max(keywords.count, 1), 1)
         let chosen = theme.providerID == .auto ? settings.defaultProviderID : theme.providerID
@@ -146,7 +152,7 @@ nonisolated enum ThemeService {
             var lastError: Error?
             for id in PhotoSearchFactory.autoChain {
                 do {
-                    return try await PhotoSearchFactory.provider(for: id, settings: settings)
+                    return try await PhotoSearchFactory.provider(for: id, settings: settings, variant: variant)
                         .search(keyword: keyword, keywords: keywords, count: count)
                 } catch {
                     lastError = error
@@ -154,7 +160,7 @@ nonisolated enum ThemeService {
             }
             throw lastError ?? SearchError.noResults(provider: "自动搜索", keyword: keyword)
         }
-        return try await PhotoSearchFactory.provider(for: chosen, settings: settings)
+        return try await PhotoSearchFactory.provider(for: chosen, settings: settings, variant: variant)
             .search(keyword: keyword, keywords: keywords, count: count)
     }
 

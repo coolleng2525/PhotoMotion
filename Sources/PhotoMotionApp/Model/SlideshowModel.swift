@@ -67,6 +67,7 @@ final class SlideshowModel: ObservableObject {
     /// Folder paths at last scan (watch source of truth, pre-dedup).
     private var lastFolderScanPaths: Set<String> = []
     private var nextThemeRefreshAt: Date?
+    private var backgroundVariant: Int = 0
 
     var current: PhotoItem? {
         photos.indices.contains(currentIndex) ? photos[currentIndex] : nil
@@ -87,6 +88,7 @@ final class SlideshowModel: ObservableObject {
         static let themes = "themes.v1"
         static let selectedThemeID = "selectedThemeID"
         static let searchSettings = "searchSettings.v1"
+        static let backgroundVariant = "backgroundVariant"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -135,8 +137,9 @@ final class SlideshowModel: ObservableObject {
         if let folderURL {
             lastFolderScanPaths = Set(FolderScanner.scan(folderURL, recursive: includeSubfolders).map(\.path))
         }
+        backgroundVariant = defaults.integer(forKey: Keys.backgroundVariant)
         nextThemeRefreshAt = GalleryUpdatePlanner.nextRefreshDate(
-            from: Date(), intervalHours: searchSettings.autoRefreshIntervalHours)
+            from: Date(), intervalMinutes: searchSettings.autoRefreshIntervalMinutes)
         startTimer()
         startBackgroundLoop()
         scheduleSimilarityDedup()
@@ -448,7 +451,7 @@ final class SlideshowModel: ObservableObject {
 
     private func rescheduleThemeRefresh() {
         nextThemeRefreshAt = GalleryUpdatePlanner.nextRefreshDate(
-            from: Date(), intervalHours: searchSettings.autoRefreshIntervalHours)
+            from: Date(), intervalMinutes: searchSettings.autoRefreshIntervalMinutes)
     }
 
     private func startBackgroundLoop() {
@@ -461,7 +464,7 @@ final class SlideshowModel: ObservableObject {
                 if GalleryUpdatePlanner.shouldAutoRefresh(
                     now: Date(),
                     nextRefreshAt: self.nextThemeRefreshAt,
-                    intervalHours: self.searchSettings.autoRefreshIntervalHours,
+                    intervalMinutes: self.searchSettings.autoRefreshIntervalMinutes,
                     enabled: self.searchSettings.backgroundUpdateEnabled,
                     hasTheme: self.currentTheme != nil,
                     isBusy: self.isSearching || self.backgroundRefreshing
@@ -480,9 +483,16 @@ final class SlideshowModel: ObservableObject {
             backgroundRefreshing = false
             isSearching = false
         }
+        // Each attempt takes the next variant (rotated keyword + result
+        // page), so repeated refreshes keep finding unseen pictures
+        // instead of re-fetching page 1 and merging zero new photos.
+        backgroundVariant += 1
+        defaults.set(backgroundVariant, forKey: Keys.backgroundVariant)
+        let variant = backgroundVariant
         do {
-            let result = try await ThemeService.fetch(theme: theme, settings: searchSettings) { _ in }
-            let merged = GalleryUpdatePlanner.merged(existing: photos, newItems: result.items)
+            let result = try await ThemeService.fetch(theme: theme, settings: searchSettings, variant: variant) { _ in }
+            let merged = GalleryUpdatePlanner.mergedAfterCurrent(
+                existing: photos, newItems: result.items, currentIndex: currentIndex, maxItems: 240)
             if merged.addedCount == 0 {
                 if manual { statusMessage = "图库已是最新（「\(theme.name)」无新增照片）" }
                 rescheduleThemeRefresh()
@@ -506,7 +516,7 @@ final class SlideshowModel: ObservableObject {
             if let currentID, let idx = items.firstIndex(where: { $0.id == currentID }) {
                 currentIndex = idx
             } else {
-                currentIndex = min(currentIndex, max(items.count - 1, 0))
+                currentIndex = min(merged.currentIndex, max(items.count - 1, 0))
             }
             refreshCacheStats()
             rescheduleThemeRefresh()

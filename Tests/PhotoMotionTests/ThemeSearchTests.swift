@@ -51,6 +51,24 @@ struct ProviderURLParserTests {
         #expect(url.absoluteString == "https://picsum.photos/seed/ocean-sunset-2/1600/1000")
     }
 
+    @Test("variety pages appear only when rotated (Openverse page / Wikimedia offset / Unsplash page)")
+    func varietyURLs() {
+        let ov = ProviderURLs.openverse(keyword: "cats", count: 12, page: 3)
+        let ovItems = URLComponents(url: ov, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(ovItems.first { $0.name == "page" }?.value == "3")
+        let ov1 = ProviderURLs.openverse(keyword: "cats", count: 12)
+        let ov1Items = URLComponents(url: ov1, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(ov1Items.first { $0.name == "page" } == nil)
+
+        let wm = ProviderURLs.wikimedia(keyword: "cats", count: 20, offset: 100)
+        let wmItems = URLComponents(url: wm, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(wmItems.first { $0.name == "gsroffset" }?.value == "100")
+
+        let un = ProviderURLs.unsplash(keyword: "cats", count: 10, accessKey: "K", page: 4)
+        let unItems = URLComponents(url: un, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(unItems.first { $0.name == "page" }?.value == "4")
+    }
+
     @Test("Openverse parser extracts url/title/creator, skips bad rows")
     func parseOpenverse() throws {
         let json = """

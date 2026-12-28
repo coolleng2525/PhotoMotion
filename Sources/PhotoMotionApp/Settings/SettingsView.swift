@@ -179,12 +179,14 @@ struct SettingsView: View {
             }
             Section("后台自动更新") {
                 Toggle("关闭窗口后在后台继续运行并更新", isOn: $model.searchSettings.backgroundUpdateEnabled)
-                Picker("主题图库自动更新间隔", selection: $model.searchSettings.autoRefreshIntervalHours) {
+                Picker("主题图库自动更新间隔", selection: $model.searchSettings.autoRefreshIntervalMinutes) {
                     Text("关闭").tag(0)
-                    Text("每小时").tag(1)
-                    Text("每 6 小时").tag(6)
-                    Text("每天").tag(24)
-                    Text("每周").tag(168)
+                    Text("每 15 分钟").tag(15)
+                    Text("每 30 分钟").tag(30)
+                    Text("每小时").tag(60)
+                    Text("每 6 小时").tag(360)
+                    Text("每天").tag(1440)
+                    Text("每周").tag(10080)
                 }
                 Toggle("监听本地文件夹变化（新增/删除照片自动更新）", isOn: $model.searchSettings.watchFolderEnabled)
                 Toggle("登录时自动启动（后台更新的前提）", isOn: loginItemBinding)
@@ -194,7 +196,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("使用方法：「立即更新图库」在主菜单「主题」里；后台更新直接把新图并入当前播放列表，不打断正在看的照片。")
+                Text("使用方法：「立即更新图库」在主菜单「主题」里。每轮后台更新会轮换关键词和搜索页码找没看过的新图（Google 源需在设置里填 Key），并把新图插到当前照片之后。")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
