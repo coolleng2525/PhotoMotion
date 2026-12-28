@@ -1,3 +1,4 @@
+#if os(macOS)
 import SwiftUI
 
 /// PhotoMotion — 照片动态显示 (in the spirit of Perglasses: one native
@@ -125,3 +126,4 @@ struct PhotoMotionApp: App {
         }
     }
 }
+#endif

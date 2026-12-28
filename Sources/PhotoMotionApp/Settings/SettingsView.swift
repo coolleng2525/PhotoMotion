@@ -1,4 +1,6 @@
+#if os(macOS)
 import ServiceManagement
+#endif
 import SwiftUI
 
 /// Settings window (⌘,): theme keywords, search providers/keys, local cache.
@@ -6,8 +8,10 @@ import SwiftUI
 /// main window header.
 struct SettingsView: View {
     @EnvironmentObject private var model: SlideshowModel
+    #if os(macOS)
     @State private var loginItemEnabled: Bool = false
     @State private var loginItemNote: String?
+    #endif
 
     var body: some View {
         TabView {
@@ -18,7 +22,9 @@ struct SettingsView: View {
             cacheTab
                 .tabItem { Label("本地缓存", systemImage: "internaldrive") }
         }
+        #if os(macOS)
         .frame(width: 660, height: 480)
+        #endif
     }
 
     // MARK: - 主题关键词
@@ -54,7 +60,9 @@ struct SettingsView: View {
                         Image(systemName: "trash")
                     }
                     .buttonStyle(.borderless)
+                    #if os(macOS)
                     .help("删除这个主题（本地缓存里的照片不受影响）")
+                    #endif
                 }
                 .padding(.vertical, 2)
             }
@@ -137,6 +145,14 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            Section("Pixabay（可选，自动模式优先）") {
+                SecureField("API Key", text: $model.searchSettings.pixabayAPIKey)
+                Text("在 pixabay.com 免费注册账号，在个人设置里拿到 API Key 后填这里。填了时「自动」搜索会优先用 Pixabay（精选高清图）；不填则跳过、继续用 Openverse 等免费源。也可以直接写到配置文件 ~/Library/Application Support/PhotoMotion/conf/photomotion.conf 的 PIXABAY_API_KEY（Google/Unsplash 的 Key 同理），文件里的值优先。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .formStyle(.grouped)
         .padding(8)
@@ -155,7 +171,7 @@ struct SettingsView: View {
                     Text("500 MB").tag(500)
                     Text("1 GB").tag(1024)
                 }
-                Text("超过上限时自动删除最久没下载的缓存照片。缓存存在 ~/Library/Caches/PhotoMotionImages，搜过的主题断网也能看。")
+                Text("超过上限时自动删除最久没下载的缓存照片。缓存存在本机缓存目录，搜过的主题断网也能看。")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -189,6 +205,7 @@ struct SettingsView: View {
                     Text("每周").tag(10080)
                 }
                 Toggle("监听本地文件夹变化（新增/删除照片自动更新）", isOn: $model.searchSettings.watchFolderEnabled)
+                #if os(macOS)
                 Toggle("登录时自动启动（后台更新的前提）", isOn: loginItemBinding)
                 if let loginItemNote {
                     Text(loginItemNote)
@@ -196,6 +213,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                #endif
                 Text("使用方法：「立即更新图库」在主菜单「主题」里。每轮后台更新会轮换关键词和搜索页码找没看过的新图（Google 源需在设置里填 Key），并把新图插到当前照片之后。")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -213,10 +231,13 @@ struct SettingsView: View {
         .padding(8)
         .onAppear {
             model.refreshCacheStats()
+            #if os(macOS)
             refreshLoginItemState()
+            #endif
         }
     }
 
+    #if os(macOS)
     private var loginItemBinding: Binding<Bool> {
         Binding(
             get: { loginItemEnabled },
@@ -254,6 +275,8 @@ struct SettingsView: View {
             loginItemEnabled = false
         }
     }
+
+    #endif
 
     static func byteText(_ bytes: Int) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)

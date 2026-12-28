@@ -13,7 +13,7 @@
 |---|---|
 | 显示模式 | 窗口播放（含最大化/还原、悬浮置顶小窗） / **纯图片模式（只显示图片、隐藏全部控件）** / 动态壁纸（桌面层动画窗口） / 系统壁纸（定时更换真实桌面图片），共享同一个播放引擎，切换不中断 |
 | 照片来源 | 本地文件夹拖拽导入、网上主题搜图、任意关键词搜图、内置演示照片 |
-| 主题搜图 | 9 个预置主题（可编辑/新建/删除），Openverse · Wikimedia Commons · Picsum 免密钥搜索源；Google / Unsplash 可选（填自己的密钥） |
+| 主题搜图 | 9 个预置主题（可编辑/新建/删除），Openverse · Wikimedia Commons · Picsum 免密钥搜索源；Pixabay / Google / Unsplash 可选（填自己的密钥，Pixabay 填了后自动模式优先用它） |
 | 本地缓存 | 搜过的图下载到 `~/Library/Caches/PhotoMotionImages`；先显缓存再联网更新，断网可看，上限自动淘汰（100 MB / 500 MB / 1 GB / 不限） |
 | 后台自动更新 | 关窗后 app 继续在后台运行；主题图库每 15 分钟~每周（默认 30 分钟）后台轮换关键词与搜索页码找没见过的新图（Google 源填 Key 后轮换结果页），插到当前照片之后直接播放；本地文件夹监听新增/删除自动更新；可设登录项开机自启 |
 | 播放中选主题/搜图 | 窗口模式下主题栏常驻，播放中也能选主题、输关键词搜图；纯图片模式下鼠标移动时顶部浮现主题选择与搜索框（输入时自动隐藏不触发） |
@@ -43,8 +43,9 @@
 
 - 窗口顶部有一排**主题 chips**（自然风光/海洋日落/城市夜景/萌宠/美食等 9 个预置），点一下就按主题关键词去网上搜图；也可以在旁边的搜索框里输任意关键词回车直接搜
 - 顶部菜单也有「主题」菜单；设置窗口按 ⌘, 或点主窗口右上齿轮打开
-- 搜索源（设置 → 搜索源）：**自动**依次尝试 Openverse → Wikimedia Commons → Picsum 兜底图库（全部免密钥）；单个主题也可指定来源
+- 搜索源（设置 → 搜索源）：**自动**优先尝试 Pixabay（填了 Key 才启用，精选高清图），再 Openverse → Wikimedia Commons → Picsum 兜底图库；单个主题也可指定来源
 - **Google 图片搜索**是支持的：设置 → 搜索源里填入 Google Programmable Search Engine 的 API Key + cx 后选 Google；Unsplash 同理填 Access Key。不填密钥时不会选它们
+- **API 密钥也可用文件填**：编辑 `~/Library/Application Support/PhotoMotion/conf/photomotion.conf`（模板见仓库 `conf/photomotion.conf.example`），填 `PIXABAY_API_KEY=` / `GOOGLE_API_KEY=` + `GOOGLE_CX=` / `UNSPLASH_ACCESS_KEY=`；文件里的值优先于设置页，保存后下一次搜图即生效（真实 conf 已 gitignore，不会误提交）
 - 下载的图片落到本地缓存 `~/Library/Caches/PhotoMotionImages`（含署名/来源索引，窗口左下角会显示作者）：**先显示缓存里的老照片，再联网补新图**；断网时搜过的主题直接用缓存；超过上限自动淘汰最旧的
 - 上次的文件夹/主题、间隔、动效、随机、模式都会记住，下次自动恢复
 
@@ -82,6 +83,14 @@ Vision 距离阈值是按真实照片实测校准的：缩放副本 ≈ 0.40、�
 > `ImageFingerprintComputer` 上作为第四种判断方式，接口与阈值都已抽象好；
 > 当前 Vision 方案的模型权重随 macOS 系统内置（非开源权重），换取零下载、零密钥。
 
+## iOS 版（iPhone / iPad 通用）
+
+同一份 Swift 代码另有 Xcode 工程 `PhotoMotion.xcodeproj`（单个 iOS app target，iOS 17+），在 Xcode 里打开选 iPhone 或 iPad 直接 Run（全屏幻灯、Ken Burns、纯图片模式、搜图缓存、相似分辨、后台图库刷新与 macOS 共用同一引擎）。
+
+- **与 macOS 的差异**：没有动态壁纸 / 系统壁纸（iOS 不允许第三方设置壁纸）、没有常驻后台（iOS 会挂起后台，改为 BGAppRefreshTask 尽力刷新）；本地照片走系统文件选择器（书签持久化，重启可恢复）和照片库导入；登录项等 macOS 专属项不存在。
+- **真机签名**：Xcode 打开工程 → Signing & Capabilities 选你的 Apple ID 团队 → 连上 iPhone/iPad 点 Run。免费账号证书 7 天过期，到期在 Xcode 里重新 Run 一次即可。
+- 命令行验证编译（免签名）：`xcodebuild -project PhotoMotion.xcodeproj -scheme PhotoMotion -sdk iphoneos -derivedDataPath /tmp/pm-ios CODE_SIGNING_ALLOWED=NO build`
+
 ## 构建与运行
 
 要求：macOS 14+、Xcode / Swift 6.2 工具链。
@@ -90,7 +99,7 @@ Vision 距离阈值是按真实照片实测校准的：缩放副本 ≈ 0.40、�
 git clone https://github.com/coolleng2525/PhotoMotion.git
 cd PhotoMotion
 
-swift test                    # 48 个单元测试（扫描、Ken Burns、主题/搜索源解析、本地缓存、相似图分辨含 Vision AI 与指纹数据库、壁纸窗口生命周期回归、后台更新规划）
+swift test                    # 58 个单元测试（扫描、Ken Burns、主题/搜索源解析、Pixabay 与 conf 解析、本地缓存、相似图分辨含 Vision AI 与指纹数据库、壁纸窗口生命周期回归、后台更新规划）
 bash scripts/build.sh         # 生成 build.noindex/PhotoMotion.app（ad-hoc 签名）
 open build.noindex/PhotoMotion.app
 bash scripts/smoke-test.sh    # 启动烟测：启动→去重→重复打开（单实例）→优雅退出→无新崩溃报告
@@ -106,16 +115,20 @@ bash scripts/smoke-test.sh    # 启动烟测：启动→去重→重复打开（
 ```text
 Sources/PhotoMotionApp/
 ├── App/PhotoMotionApp.swift                 # @main，窗口组 + 主题/显示模式菜单 + 设置场景
+├── App/PhotoMotionIOSApp.swift            # iOS 入口 + BGAppRefreshTask（#if os(iOS)）
 ├── Model/SlideshowModel.swift               # 播放状态机 + 持久化 + 单一定时器 + 主题状态
 ├── Model/PhotoLoader.swift                  # CGImageSource 降采样解码 + 内存缓存
+├── Model/Platform.swift                   # 平台图片类型适配（macOS NSImage / iOS UIImage）
 ├── Model/FolderScanner.swift                # 纯逻辑扫描/去重（可测）
 ├── Model/KenBurns.swift                     # 动效规格（纯逻辑）
 ├── Model/PerceptualDedup.swift              # dHash 感知指纹 + 相似去重（保留高清代表）
 ├── Model/VisionFingerprint.swift            # Apple Vision AI 特征指纹 + 判断引擎（指纹/AI/混合）
 ├── Model/PhotoItem.swift                    # 照片条目（含远程来源/署名）
 ├── Model/PhotoTheme.swift                   # 主题、搜索设置（含后台更新）、预置主题
+├── Model/APIKeysConf.swift                # conf/photomotion.conf 密钥文件读取
 ├── Model/GalleryUpdatePlanner.swift         # 后台更新规划（合并/文件夹差异/刷新时机）
 ├── Views/ContentView.swift                  # 主窗口 UI：拖拽、主题条、播放列表、控制栏
+├── Views/ContentViewIOS.swift             # iOS 触控版界面（#if os(iOS)）
 ├── Views/SlideshowView.swift                # 画布：交叉淡化 + Ken Burns
 ├── Networking/PhotoSearchProvider.swift     # Openverse/Wikimedia/Picsum/Google/Unsplash 搜索源
 ├── Networking/ImageCacheStore.swift         # 本地图片缓存（SHA256 文件名 + index.json，可裁剪）

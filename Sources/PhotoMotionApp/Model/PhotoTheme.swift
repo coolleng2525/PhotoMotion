@@ -40,6 +40,8 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
     var googleCX: String = ""
     /// Unsplash API access key — optional.
     var unsplashAccessKey: String = ""
+    /// Pixabay API key — optional (preferred in the auto chain when set).
+    var pixabayAPIKey: String = ""
     /// Local image-cache budget in MB (0 = unlimited).
     var cacheMaxMB: Int = 500
     /// Perceptual near-duplicate removal (SimilarityDedup raw value).
@@ -70,6 +72,7 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
         googleAPIKey: String = "",
         googleCX: String = "",
         unsplashAccessKey: String = "",
+        pixabayAPIKey: String = "",
         cacheMaxMB: Int = 500,
         similarityDedupRaw: String = SimilarityDedup.standard.rawValue,
         imageJudgeRaw: String = ImageJudgeEngine.hybrid.rawValue,
@@ -81,6 +84,7 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
         self.googleAPIKey = googleAPIKey
         self.googleCX = googleCX
         self.unsplashAccessKey = unsplashAccessKey
+        self.pixabayAPIKey = pixabayAPIKey
         self.cacheMaxMB = cacheMaxMB
         self.similarityDedupRaw = similarityDedupRaw
         self.imageJudgeRaw = imageJudgeRaw
@@ -90,7 +94,7 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case defaultProviderRaw, googleAPIKey, googleCX, unsplashAccessKey, cacheMaxMB, similarityDedupRaw, imageJudgeRaw, backgroundUpdateEnabled, autoRefreshIntervalMinutes, autoRefreshIntervalHours, watchFolderEnabled
+        case defaultProviderRaw, googleAPIKey, googleCX, unsplashAccessKey, pixabayAPIKey, cacheMaxMB, similarityDedupRaw, imageJudgeRaw, backgroundUpdateEnabled, autoRefreshIntervalMinutes, autoRefreshIntervalHours, watchFolderEnabled
     }
 
     init(from decoder: Decoder) throws {
@@ -99,6 +103,7 @@ nonisolated struct SearchSettings: Codable, Hashable, Sendable {
         googleAPIKey = try c.decodeIfPresent(String.self, forKey: .googleAPIKey) ?? ""
         googleCX = try c.decodeIfPresent(String.self, forKey: .googleCX) ?? ""
         unsplashAccessKey = try c.decodeIfPresent(String.self, forKey: .unsplashAccessKey) ?? ""
+        pixabayAPIKey = try c.decodeIfPresent(String.self, forKey: .pixabayAPIKey) ?? ""
         cacheMaxMB = try c.decodeIfPresent(Int.self, forKey: .cacheMaxMB) ?? 500
         similarityDedupRaw = try c.decodeIfPresent(String.self, forKey: .similarityDedupRaw) ?? SimilarityDedup.standard.rawValue
         imageJudgeRaw = try c.decodeIfPresent(String.self, forKey: .imageJudgeRaw) ?? ImageJudgeEngine.hybrid.rawValue
@@ -119,6 +124,7 @@ if let minutes = try c.decodeIfPresent(Int.self, forKey: .autoRefreshIntervalMin
         try c.encode(googleAPIKey, forKey: .googleAPIKey)
         try c.encode(googleCX, forKey: .googleCX)
         try c.encode(unsplashAccessKey, forKey: .unsplashAccessKey)
+        try c.encode(pixabayAPIKey, forKey: .pixabayAPIKey)
         try c.encode(cacheMaxMB, forKey: .cacheMaxMB)
         try c.encode(similarityDedupRaw, forKey: .similarityDedupRaw)
         try c.encode(imageJudgeRaw, forKey: .imageJudgeRaw)
@@ -139,6 +145,7 @@ nonisolated enum SearchProviderID: String, CaseIterable, Identifiable, Sendable 
     case picsum
     case google
     case unsplash
+    case pixabay
 
     var id: String { rawValue }
 
@@ -150,12 +157,13 @@ nonisolated enum SearchProviderID: String, CaseIterable, Identifiable, Sendable 
         case .picsum: return "Picsum（兜底随机图库）"
         case .google: return "Google 图片搜索"
         case .unsplash: return "Unsplash"
+        case .pixabay: return "Pixabay"
         }
     }
 
     /// Providers needing a user-supplied API key (configured in Settings).
     var requiresKeyInSettings: Bool {
-        self == .google || self == .unsplash
+        self == .google || self == .unsplash || self == .pixabay
     }
 }
 

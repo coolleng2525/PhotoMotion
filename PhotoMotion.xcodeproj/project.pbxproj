@@ -1,0 +1,357 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+78937F6D072E4FCB80E5CBFD /* PhotoMotionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6F3FB2A44DC4DF9B38F852E /* PhotoMotionApp.swift */; };
+1FE5ACF417F74B16B91BDF17 /* PhotoMotionIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA28D500652F492D8FB39E53 /* PhotoMotionIOSApp.swift */; };
+2F790CBD7946418CA713A8D9 /* DemoPhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13B27A31D5584F118A543D37 /* DemoPhotos.swift */; };
+99CB31176EF44320B184B13D /* FingerprintStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27C269B32D204E1987BC392F /* FingerprintStore.swift */; };
+EC0034A59155458CB01AD785 /* FolderScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B7D5369A0EC4A7C92CE061F /* FolderScanner.swift */; };
+00DBC4C36A874B5BB715B241 /* GalleryUpdatePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22522A2443DF4F3C9ABD513D /* GalleryUpdatePlanner.swift */; };
+35F8DD894D494439A159068F /* KenBurns.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A15F7C211F4185ABBBD869 /* KenBurns.swift */; };
+5F7A2233F6504598AE05D9C0 /* PerceptualDedup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9415AB5C7F84B7DA5720F82 /* PerceptualDedup.swift */; };
+0F8F6B8FAC7649E18976B3E5 /* PhotoItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD23223BFB243C5B14E4298 /* PhotoItem.swift */; };
+61C0DA37BB4B4BCC90CFEA1D /* PhotoLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3BA23E9FAD947DE92FF2CC8 /* PhotoLoader.swift */; };
+BD4C64981BAF4D31A87BAB7B /* APIKeysConf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98633B878138494EAA829D14 /* APIKeysConf.swift */; };
+995688502E7146B38C3C23DB /* PhotoTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85124676F94143E8BA4E1B3D /* PhotoTheme.swift */; };
+F0F7EFF344D04F8C8EF20421 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3828CF890BC1424E816CEB47 /* Platform.swift */; };
+FAB1419B1B5741FA8200C61A /* SlideshowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091E00AAF8864B6C893F7AFC /* SlideshowModel.swift */; };
+83B30BF38B48436CAC1C2323 /* VisionFingerprint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D26EB3B470E4AD99A2DCDA3 /* VisionFingerprint.swift */; };
+AA23ADB245344E828DC126CD /* ImageCacheStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF73224EE80B404D984B0A96 /* ImageCacheStore.swift */; };
+851FEC3D95F74E67A4A47E60 /* PhotoSearchProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0ADA35D6FA4D20A119323B /* PhotoSearchProvider.swift */; };
+54F1508EB8F94EE9BEB047BC /* ThemeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7271F0D586F44E4A91AD94D3 /* ThemeService.swift */; };
+AB4ADC2B679441E9B2886AEE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8065CCE7AADB4686B78AE1EB /* SettingsView.swift */; };
+C14CC4161F704C2E9A0CECA7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A64609FFF1C94BBB8C30DD53 /* ContentView.swift */; };
+0D0BB92922D143CEA3EE93D0 /* ContentViewIOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 772E116153694279943FEAAA /* ContentViewIOS.swift */; };
+BD16716EA1E74F4A9BE32397 /* SlideshowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B33554302E24124993F6BF5 /* SlideshowView.swift */; };
+7C9E11017E0D49D280315488 /* DesktopWallpaperController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82DED8773654881B946B326 /* DesktopWallpaperController.swift */; };
+B3B5A0B4AAF64E749ED09866 /* SystemWallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7344C9FDE49C4C89B5722E4E /* SystemWallpaper.swift */; };
+0D291A5821CF4F18976B9BA0 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = BEBA410748994C3B80B35CF4 /* libsqlite3.tbd */; };
+908E403D728C4102B179DD5C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BC821F704CB1406F93A04A94 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+D6F3FB2A44DC4DF9B38F852E /* PhotoMotionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PhotoMotionApp.swift"; path = "App/PhotoMotionApp.swift"; sourceTree = "<group>"; };
+AA28D500652F492D8FB39E53 /* PhotoMotionIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PhotoMotionIOSApp.swift"; path = "App/PhotoMotionIOSApp.swift"; sourceTree = "<group>"; };
+13B27A31D5584F118A543D37 /* DemoPhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DemoPhotos.swift"; path = "Demo/DemoPhotos.swift"; sourceTree = "<group>"; };
+27C269B32D204E1987BC392F /* FingerprintStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FingerprintStore.swift"; path = "Model/FingerprintStore.swift"; sourceTree = "<group>"; };
+1B7D5369A0EC4A7C92CE061F /* FolderScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FolderScanner.swift"; path = "Model/FolderScanner.swift"; sourceTree = "<group>"; };
+22522A2443DF4F3C9ABD513D /* GalleryUpdatePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GalleryUpdatePlanner.swift"; path = "Model/GalleryUpdatePlanner.swift"; sourceTree = "<group>"; };
+C2A15F7C211F4185ABBBD869 /* KenBurns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "KenBurns.swift"; path = "Model/KenBurns.swift"; sourceTree = "<group>"; };
+F9415AB5C7F84B7DA5720F82 /* PerceptualDedup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PerceptualDedup.swift"; path = "Model/PerceptualDedup.swift"; sourceTree = "<group>"; };
+FCD23223BFB243C5B14E4298 /* PhotoItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PhotoItem.swift"; path = "Model/PhotoItem.swift"; sourceTree = "<group>"; };
+F3BA23E9FAD947DE92FF2CC8 /* PhotoLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PhotoLoader.swift"; path = "Model/PhotoLoader.swift"; sourceTree = "<group>"; };
+98633B878138494EAA829D14 /* APIKeysConf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "APIKeysConf.swift"; path = "Model/APIKeysConf.swift"; sourceTree = "<group>"; };
+85124676F94143E8BA4E1B3D /* PhotoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PhotoTheme.swift"; path = "Model/PhotoTheme.swift"; sourceTree = "<group>"; };
+3828CF890BC1424E816CEB47 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Platform.swift"; path = "Model/Platform.swift"; sourceTree = "<group>"; };
+091E00AAF8864B6C893F7AFC /* SlideshowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SlideshowModel.swift"; path = "Model/SlideshowModel.swift"; sourceTree = "<group>"; };
+7D26EB3B470E4AD99A2DCDA3 /* VisionFingerprint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "VisionFingerprint.swift"; path = "Model/VisionFingerprint.swift"; sourceTree = "<group>"; };
+BF73224EE80B404D984B0A96 /* ImageCacheStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ImageCacheStore.swift"; path = "Networking/ImageCacheStore.swift"; sourceTree = "<group>"; };
+1B0ADA35D6FA4D20A119323B /* PhotoSearchProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PhotoSearchProvider.swift"; path = "Networking/PhotoSearchProvider.swift"; sourceTree = "<group>"; };
+7271F0D586F44E4A91AD94D3 /* ThemeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ThemeService.swift"; path = "Networking/ThemeService.swift"; sourceTree = "<group>"; };
+8065CCE7AADB4686B78AE1EB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsView.swift"; path = "Settings/SettingsView.swift"; sourceTree = "<group>"; };
+A64609FFF1C94BBB8C30DD53 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ContentView.swift"; path = "Views/ContentView.swift"; sourceTree = "<group>"; };
+772E116153694279943FEAAA /* ContentViewIOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ContentViewIOS.swift"; path = "Views/ContentViewIOS.swift"; sourceTree = "<group>"; };
+3B33554302E24124993F6BF5 /* SlideshowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SlideshowView.swift"; path = "Views/SlideshowView.swift"; sourceTree = "<group>"; };
+B82DED8773654881B946B326 /* DesktopWallpaperController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DesktopWallpaperController.swift"; path = "Wallpaper/DesktopWallpaperController.swift"; sourceTree = "<group>"; };
+7344C9FDE49C4C89B5722E4E /* SystemWallpaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SystemWallpaper.swift"; path = "Wallpaper/SystemWallpaper.swift"; sourceTree = "<group>"; };
+BEBA410748994C3B80B35CF4 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = text; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+BC821F704CB1406F93A04A94 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Resources/Assets.xcassets; sourceTree = "<group>"; };
+4F54202C1F2A47DEB0279772 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Resources/Info.plist; sourceTree = "<group>"; };
+44224780929A48FF84CCC07B /* PhotoMotion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhotoMotion.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9CC60C1EEC5B40CD937898B6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0D291A5821CF4F18976B9BA0 /* libsqlite3.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AC123BB3581B438CA1DA3DD5 = {
+			isa = PBXGroup;
+			children = (
+				D6F3FB2A44DC4DF9B38F852E /* PhotoMotionApp.swift */,
+			AA28D500652F492D8FB39E53 /* PhotoMotionIOSApp.swift */,
+			13B27A31D5584F118A543D37 /* DemoPhotos.swift */,
+			27C269B32D204E1987BC392F /* FingerprintStore.swift */,
+			1B7D5369A0EC4A7C92CE061F /* FolderScanner.swift */,
+			22522A2443DF4F3C9ABD513D /* GalleryUpdatePlanner.swift */,
+			C2A15F7C211F4185ABBBD869 /* KenBurns.swift */,
+			F9415AB5C7F84B7DA5720F82 /* PerceptualDedup.swift */,
+			FCD23223BFB243C5B14E4298 /* PhotoItem.swift */,
+			F3BA23E9FAD947DE92FF2CC8 /* PhotoLoader.swift */,
+			98633B878138494EAA829D14 /* APIKeysConf.swift */,
+			85124676F94143E8BA4E1B3D /* PhotoTheme.swift */,
+			3828CF890BC1424E816CEB47 /* Platform.swift */,
+			091E00AAF8864B6C893F7AFC /* SlideshowModel.swift */,
+			7D26EB3B470E4AD99A2DCDA3 /* VisionFingerprint.swift */,
+			BF73224EE80B404D984B0A96 /* ImageCacheStore.swift */,
+			1B0ADA35D6FA4D20A119323B /* PhotoSearchProvider.swift */,
+			7271F0D586F44E4A91AD94D3 /* ThemeService.swift */,
+			8065CCE7AADB4686B78AE1EB /* SettingsView.swift */,
+			A64609FFF1C94BBB8C30DD53 /* ContentView.swift */,
+			772E116153694279943FEAAA /* ContentViewIOS.swift */,
+			3B33554302E24124993F6BF5 /* SlideshowView.swift */,
+			B82DED8773654881B946B326 /* DesktopWallpaperController.swift */,
+			7344C9FDE49C4C89B5722E4E /* SystemWallpaper.swift */
+			);
+			path = Sources/PhotoMotionApp;
+			sourceTree = "<group>";
+		};
+		D082D2D8CE354B7A837967FC = {
+			isa = PBXGroup;
+			children = (
+				BEBA410748994C3B80B35CF4 /* libsqlite3.tbd */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		844A58710913410A86F655E1 = {
+			isa = PBXGroup;
+			children = (
+				44224780929A48FF84CCC07B /* PhotoMotion.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		915565308A674C619A70F445 = {
+			isa = PBXGroup;
+			children = (
+				AC123BB3581B438CA1DA3DD5,
+				BC821F704CB1406F93A04A94 /* Assets.xcassets */,
+				4F54202C1F2A47DEB0279772 /* Info.plist */,
+				D082D2D8CE354B7A837967FC,
+				844A58710913410A86F655E1,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F396EF2AC3B040ADB4A1A8D1 /* PhotoMotion */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 446E8B20A90D40589BB0D822 /* Build configuration list for PBXNativeTarget "PhotoMotion" */;
+			buildPhases = (
+				993D82610873495A8B2A3D0F /* Sources */,
+				9CC60C1EEC5B40CD937898B6 /* Frameworks */,
+				2355A814DA3B48259896FEF2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PhotoMotion;
+			packageProductDependencies = (
+			);
+			productName = PhotoMotion;
+			productReference = 44224780929A48FF84CCC07B /* PhotoMotion.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		49F8016E1A29436CAD09EA34 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					F396EF2AC3B040ADB4A1A8D1 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 810E1CB0529C49DCB187EF2E /* Build configuration list for PBXProject "PhotoMotion" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 915565308A674C619A70F445;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 844A58710913410A86F655E1;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F396EF2AC3B040ADB4A1A8D1 /* PhotoMotion */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2355A814DA3B48259896FEF2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				908E403D728C4102B179DD5C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		993D82610873495A8B2A3D0F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				78937F6D072E4FCB80E5CBFD /* PhotoMotionApp.swift in Sources */,
+			1FE5ACF417F74B16B91BDF17 /* PhotoMotionIOSApp.swift in Sources */,
+			2F790CBD7946418CA713A8D9 /* DemoPhotos.swift in Sources */,
+			99CB31176EF44320B184B13D /* FingerprintStore.swift in Sources */,
+			EC0034A59155458CB01AD785 /* FolderScanner.swift in Sources */,
+			00DBC4C36A874B5BB715B241 /* GalleryUpdatePlanner.swift in Sources */,
+			35F8DD894D494439A159068F /* KenBurns.swift in Sources */,
+			5F7A2233F6504598AE05D9C0 /* PerceptualDedup.swift in Sources */,
+			0F8F6B8FAC7649E18976B3E5 /* PhotoItem.swift in Sources */,
+			61C0DA37BB4B4BCC90CFEA1D /* PhotoLoader.swift in Sources */,
+			BD4C64981BAF4D31A87BAB7B /* APIKeysConf.swift in Sources */,
+			995688502E7146B38C3C23DB /* PhotoTheme.swift in Sources */,
+			F0F7EFF344D04F8C8EF20421 /* Platform.swift in Sources */,
+			FAB1419B1B5741FA8200C61A /* SlideshowModel.swift in Sources */,
+			83B30BF38B48436CAC1C2323 /* VisionFingerprint.swift in Sources */,
+			AA23ADB245344E828DC126CD /* ImageCacheStore.swift in Sources */,
+			851FEC3D95F74E67A4A47E60 /* PhotoSearchProvider.swift in Sources */,
+			54F1508EB8F94EE9BEB047BC /* ThemeService.swift in Sources */,
+			AB4ADC2B679441E9B2886AEE /* SettingsView.swift in Sources */,
+			C14CC4161F704C2E9A0CECA7 /* ContentView.swift in Sources */,
+			0D0BB92922D143CEA3EE93D0 /* ContentViewIOS.swift in Sources */,
+			BD16716EA1E74F4A9BE32397 /* SlideshowView.swift in Sources */,
+			7C9E11017E0D49D280315488 /* DesktopWallpaperController.swift in Sources */,
+			B3B5A0B4AAF64E749ED09866 /* SystemWallpaper.swift in Sources */
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5BB236B320A74A239BB9484C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		FB8FCA32CF8747C897860E13 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		39EC895B71AD40B99E73D8C7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_BGTaskSchedulerPermittedIdentifiers = "com.photomotion.galleryrefresh";
+				INFOPLIST_KEY_CFBundleDisplayName = "照片动态显示";
+				INFOPLIST_KEY_UIBackgroundModes = "fetch";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				MARKETING_VERSION = 1.0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.photomotion.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		25A719C9D9B54E0CB4D33619 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_BGTaskSchedulerPermittedIdentifiers = "com.photomotion.galleryrefresh";
+				INFOPLIST_KEY_CFBundleDisplayName = "照片动态显示";
+				INFOPLIST_KEY_UIBackgroundModes = "fetch";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				MARKETING_VERSION = 1.0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.photomotion.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		810E1CB0529C49DCB187EF2E /* Build configuration list for PBXProject "PhotoMotion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5BB236B320A74A239BB9484C /* Debug */,
+				FB8FCA32CF8747C897860E13 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		446E8B20A90D40589BB0D822 /* Build configuration list for PBXNativeTarget "PhotoMotion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				39EC895B71AD40B99E73D8C7 /* Debug */,
+				25A719C9D9B54E0CB4D33619 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 49F8016E1A29436CAD09EA34 /* Project object */;
+}

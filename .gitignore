@@ -4,3 +4,5 @@ build.noindex/
 .env
 .DS_Store
 xcuserdata/
+conf/photomotion.conf
+build/

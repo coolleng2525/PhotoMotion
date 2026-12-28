@@ -129,6 +129,50 @@ struct ProviderURLParserTests {
             #expect(Bool(false), "wrong error: \(error)")
         }
     }
+
+    @Test("Pixabay URL carries key, photo type and clamps per_page")
+    func pixabayURL() {
+        let first = ProviderURLs.pixabay(keyword: "nature", count: 24, apiKey: "K")
+        let s = first.absoluteString
+        #expect(s.contains("pixabay.com/api/"))
+        #expect(s.contains("key=K"))
+        #expect(s.contains("image_type=photo"))
+        #expect(s.contains("per_page=24"))
+        #expect(!s.contains("&page="))
+        let rotated = ProviderURLs.pixabay(keyword: "nature", count: 9999, apiKey: "K", page: 3)
+        #expect(rotated.absoluteString.contains("&page=3"))
+        #expect(rotated.absoluteString.contains("per_page=200"))
+    }
+
+    @Test("Pixabay parser prefers fullHD URL and builds credit from user")
+    func parsePixabay() throws {
+        let json = """
+        {"hits":[
+          {"tags":"mountain, lake","fullHDURL":"https://cdn.example/full.jpg","largeImageURL":"https://cdn.example/large.jpg","webformatURL":"https://cdn.example/web.jpg","pageURL":"https://pixabay.example/photos/1","user":"Kai"},
+          {"tags":"sea","webformatURL":"https://cdn.example/sea.jpg","user":""},
+          {"tags":"broken"}
+        ]}
+        """
+        let photos = try ProviderParsers.parsePixabay(Data(json.utf8))
+        #expect(photos.count == 2)
+        #expect(photos.first?.remoteURL.absoluteString == "https://cdn.example/full.jpg")
+        #expect(photos.first?.credit == "Pixabay \u{00B7} Kai")
+        #expect(photos.first?.providerID == "pixabay")
+        #expect(photos.last?.remoteURL.absoluteString == "https://cdn.example/sea.jpg")
+    }
+
+    @Test("Pixabay provider without API key throws a configuration error")
+    func pixabayNeedsKey() async {
+        let provider = PixabayProvider(settings: SearchSettings())
+        do {
+            _ = try await provider.search(keyword: "nature", keywords: ["nature"], count: 3)
+            #expect(Bool(false), "expected missing-configuration error")
+        } catch SearchError.missingConfiguration {
+            // expected
+        } catch {
+            #expect(Bool(false), "wrong error: \(error)")
+        }
+    }
 }
 
 @MainActor

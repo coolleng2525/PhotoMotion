@@ -52,7 +52,7 @@ struct SlideshowView: View {
 
 private struct PhotoCanvasView: View {
     let item: PhotoItem
-    let image: NSImage
+    let image: PlatformImage
     @ObservedObject var model: SlideshowModel
     @State private var progress: CGFloat = 0
 
@@ -61,7 +61,7 @@ private struct PhotoCanvasView: View {
             let spec = model.motionSpec()
             let scale = spec.scale(at: progress)
             let offset = spec.offset(at: progress, size: geo.size)
-            Image(nsImage: image)
+            Image(platformImage: image)
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: model.fillScreen ? .fill : .fit)

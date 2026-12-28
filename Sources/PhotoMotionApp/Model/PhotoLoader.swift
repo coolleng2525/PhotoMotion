@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 import ImageIO
 
@@ -8,7 +7,7 @@ import ImageIO
 final class PhotoLoader: @unchecked Sendable {
     static let shared = PhotoLoader()
 
-    private let cache = NSCache<NSString, NSImage>()
+    private let cache = NSCache<NSString, PlatformImage>()
     private let lock = NSLock()
 
     init() {
@@ -16,7 +15,7 @@ final class PhotoLoader: @unchecked Sendable {
         cache.totalCostLimit = 300 * 1024 * 1024
     }
 
-    func image(for item: PhotoItem, maxPixel: CGFloat = 2560) -> NSImage? {
+    func image(for item: PhotoItem, maxPixel: CGFloat = 2560) -> PlatformImage? {
         if let seed = item.demoSeed {
             return DemoPhotos.image(seed: seed)
         }
@@ -37,14 +36,14 @@ final class PhotoLoader: @unchecked Sendable {
         guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             return nil
         }
-        let image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+        let image = PlatformImage.fromCGImage(cg)
         lock.lock()
         cache.setObject(image, forKey: key, cost: cg.bytesPerRow * cg.height)
         lock.unlock()
         return image
     }
 
-    func thumbnail(for item: PhotoItem) -> NSImage? {
+    func thumbnail(for item: PhotoItem) -> PlatformImage? {
         image(for: item, maxPixel: 320)
     }
 

@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import Foundation
 
 /// Shared slideshow state, driving the main window and (optionally) the
@@ -48,6 +50,12 @@ final class SlideshowModel: ObservableObject {
             if let selectedThemeID { defaults.set(selectedThemeID, forKey: Keys.selectedThemeID) }
         }
     }
+    /// SearchSettings with API keys from conf/photomotion.conf applied
+    /// (re-read on every access, so editing the file needs no restart).
+    var effectiveSearchSettings: SearchSettings {
+        APIKeysConf.merged(into: searchSettings)
+    }
+
     @Published var searchSettings: SearchSettings = SearchSettings() {
         didSet {
             persistSearchSettings()
@@ -89,6 +97,7 @@ final class SlideshowModel: ObservableObject {
         static let selectedThemeID = "selectedThemeID"
         static let searchSettings = "searchSettings.v1"
         static let backgroundVariant = "backgroundVariant"
+        static let folderBookmark = "folderBookmark"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -105,7 +114,9 @@ final class SlideshowModel: ObservableObject {
         }
         includeSubfolders = defaults.object(forKey: Keys.subfolders) as? Bool ?? true
 
-        // Restore the last folder (non-sandboxed build: plain path is enough).
+        // Restore the last folder. macOS (non-sandboxed build): plain path.
+        // iOS: persisted bookmark — a bare path is not accessible after relaunch.
+        #if os(macOS)
         if let path = defaults.string(forKey: Keys.folderPath) {
             let url = URL(fileURLWithPath: path)
             if FileManager.default.fileExists(atPath: path) {
@@ -113,6 +124,17 @@ final class SlideshowModel: ObservableObject {
                 photos = FolderScanner.scan(url, recursive: includeSubfolders).map(PhotoItem.file)
             }
         }
+        #elseif os(iOS)
+        if let data = defaults.data(forKey: Keys.folderBookmark) {
+            var stale = false
+            if let resolved = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) {
+                // Access is intentionally held for the app's lifetime.
+                _ = resolved.startAccessingSecurityScopedResource()
+                folderURL = resolved
+                photos = FolderScanner.scan(resolved, recursive: includeSubfolders).map(PhotoItem.file)
+            }
+        }
+        #endif
         if let data = defaults.data(forKey: Keys.themes),
            let saved = try? JSONDecoder().decode([PhotoTheme].self, from: data), !saved.isEmpty {
             themes = saved
@@ -157,6 +179,12 @@ final class SlideshowModel: ObservableObject {
         folderURL = url
         defaults.set(url.path, forKey: Keys.folderPath)
         defaults.set(false, forKey: Keys.usedDemo)
+        #if os(iOS)
+        _ = url.startAccessingSecurityScopedResource()
+        if let data = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
+            defaults.set(data, forKey: Keys.folderBookmark)
+        }
+        #endif
         let scanned = FolderScanner.scan(url, recursive: includeSubfolders)
         lastFolderScanPaths = Set(scanned.map(\.path))
         photos = scanned.map(PhotoItem.file)
@@ -198,6 +226,9 @@ final class SlideshowModel: ObservableObject {
         folderURL = nil
         defaults.set(true, forKey: Keys.usedDemo)
         defaults.removeObject(forKey: Keys.folderPath)
+        #if os(iOS)
+        defaults.removeObject(forKey: Keys.folderBookmark)
+        #endif
         isPlaying = true
         statusMessage = "演示照片已载入（想看自己的照片，把文件夹拖进来即可）"
     }
@@ -215,6 +246,9 @@ final class SlideshowModel: ObservableObject {
         currentIndex = 0
         folderURL = nil
         defaults.removeObject(forKey: Keys.folderPath)
+        #if os(iOS)
+        defaults.removeObject(forKey: Keys.folderBookmark)
+        #endif
         defaults.set(false, forKey: Keys.usedDemo)
         statusMessage = "已清空，拖入照片文件夹开始"
     }
@@ -335,7 +369,7 @@ final class SlideshowModel: ObservableObject {
         }
 
         do {
-            let result = try await ThemeService.fetch(theme: theme, settings: searchSettings) { [weak self] message in
+            let result = try await ThemeService.fetch(theme: theme, settings: effectiveSearchSettings) { [weak self] message in
                 Task { @MainActor [weak self] in self?.statusMessage = message }
             }
             photos = result.items
@@ -490,7 +524,7 @@ final class SlideshowModel: ObservableObject {
         defaults.set(backgroundVariant, forKey: Keys.backgroundVariant)
         let variant = backgroundVariant
         do {
-            let result = try await ThemeService.fetch(theme: theme, settings: searchSettings, variant: variant) { _ in }
+            let result = try await ThemeService.fetch(theme: theme, settings: effectiveSearchSettings, variant: variant) { _ in }
             let merged = GalleryUpdatePlanner.mergedAfterCurrent(
                 existing: photos, newItems: result.items, currentIndex: currentIndex, maxItems: 240)
             if merged.addedCount == 0 {
@@ -570,7 +604,9 @@ final class SlideshowModel: ObservableObject {
     }
 
     private func applyFloating() {
+        #if os(macOS)
         guard let window = NSApp.mainWindow ?? NSApp.windows.first(where: { $0.isVisible && $0.title != "" }) else { return }
         window.level = isFloating ? .floating : .normal
+        #endif
     }
 }

@@ -1,0 +1,25 @@
+# PhotoMotion API 密钥配置模板
+# 复制为 photomotion.conf 后填入你的 API Key（真实 conf 已在 .gitignore 里，不会误提交）：
+#   cp conf/photomotion.conf.example conf/photomotion.conf
+# 项目内用 `swift run` 时程序会读仓库里的 conf/photomotion.conf；
+# 安装版（/Applications）读下面这个路径（优先级更高）：
+#   ~/Library/Application Support/PhotoMotion/conf/photomotion.conf
+# 保存后下一次搜图即生效，不用重启。带 # 号的行是注释，留空表示不使用。
+# 本文件里的非空值优先于「设置 > 搜索源」里填写的值。
+
+# Pixabay（推荐：自动搜索优先用它，精选高清图）
+# 获取方式：注册 pixabay.com 免费账号 → 登录后点头像 → Settings → API 页里就有你的 Key（不用建应用，注册即有）。
+PIXABAY_API_KEY=
+
+# Google 图片搜索（可选）：两个都要填，缺一不可
+#  1) GOOGLE_API_KEY：https://console.cloud.google.com 新建项目 →「API 和服务」→「库」启用
+#     Programmable Search Engine API（旧名 Custom Search API）→「凭据」→「创建凭据」→「API 密钥」。
+#     免费额度每天 100 次查询；启用时可能要求绑信用卡开通结算，免费额度内不扣费。
+#  2) GOOGLE_CX：https://programmablesearchengine.google.com 点「添加」新建搜索引擎，选「搜索整个网络」，
+#     创建后在该引擎设置里打开 Image search（图片搜索），复制「搜索引擎 ID」填到下面。
+GOOGLE_API_KEY=
+GOOGLE_CX=
+
+# Unsplash（可选）：https://unsplash.com/developers 登录 → Your apps → New Application 建个应用，
+# 在应用详情页的 Keys 里复制 Access Key 填到下面（免费 Demo 额度每小时 50 次请求）。
+UNSPLASH_ACCESS_KEY=

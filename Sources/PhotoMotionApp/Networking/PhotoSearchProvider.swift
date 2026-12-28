@@ -88,6 +88,22 @@ nonisolated enum ProviderURLs {
         components.queryItems = items
         return components.url!
     }
+
+    static func pixabay(keyword: String, count: Int, apiKey: String, page: Int = 1) -> URL {
+        var components = URLComponents(string: "https://pixabay.com/api/")!
+        var items = [
+            URLQueryItem(name: "key", value: apiKey),
+            URLQueryItem(name: "q", value: keyword),
+            URLQueryItem(name: "image_type", value: "photo"),
+            URLQueryItem(name: "orientation", value: "landscape"),
+            URLQueryItem(name: "min_width", value: "1280"),
+            URLQueryItem(name: "safesearch", value: "true"),
+            URLQueryItem(name: "per_page", value: String(min(max(count, 3), 200))),
+        ]
+        if page > 1 { items.append(URLQueryItem(name: "page", value: String(page))) }
+        components.queryItems = items
+        return components.url!
+    }
 }
 
 /// Parsers for each provider's JSON shape (fixture-tested, no network).
@@ -204,6 +220,35 @@ nonisolated enum ProviderParsers {
                 credit: item.user?.name.map { "Unsplash · \($0)" } ?? "Unsplash",
                 sourcePageURL: item.links?.html.flatMap(URL.init(string:)),
                 providerID: "unsplash"
+            )
+        }
+    }
+
+    private struct PixabayResponse: Decodable {
+        struct Hit: Decodable {
+            var tags: String?
+            var webformatURL: String?
+            var largeImageURL: String?
+            var fullHDURL: String?
+            var pageURL: String?
+            var user: String?
+        }
+        var hits: [Hit]?
+    }
+
+    static func parsePixabay(_ data: Data) throws -> [RemotePhoto] {
+        let response: PixabayResponse
+        do { response = try JSONDecoder().decode(PixabayResponse.self, from: data) }
+        catch { throw SearchError.decoding(provider: "Pixabay") }
+        return (response.hits ?? []).compactMap { hit in
+            guard let urlString = hit.fullHDURL ?? hit.largeImageURL ?? hit.webformatURL,
+                  let url = URL(string: urlString) else { return nil }
+            return RemotePhoto(
+                remoteURL: url,
+                title: cleanTitle(hit.tags),
+                credit: hit.user.map { "Pixabay \u{00B7} \($0)" } ?? "Pixabay",
+                sourcePageURL: hit.pageURL.flatMap(URL.init(string:)),
+                providerID: "pixabay"
             )
         }
     }
@@ -335,6 +380,26 @@ nonisolated struct UnsplashProvider: PhotoSearchProvider {
     }
 }
 
+nonisolated struct PixabayProvider: PhotoSearchProvider {
+    var settings: SearchSettings
+    var variant: Int = 0
+    var providerID: SearchProviderID { .pixabay }
+    func search(keyword: String, keywords: [String], count: Int) async throws -> [RemotePhoto] {
+        guard !settings.pixabayAPIKey.isEmpty else {
+            throw SearchError.missingConfiguration("Pixabay 需要在「设置 > 搜索源」里填入 API Key（pixabay.com 免费注册即可获得）")
+        }
+        // Pixabay caps accessible results at page*per_page <= 500, so rotate
+        // through the first 10 pages across variety refreshes.
+        let page = variant > 0 ? (variant % 10) + 1 : 1
+        let data = try await httpGet(
+            ProviderURLs.pixabay(keyword: keyword, count: count, apiKey: settings.pixabayAPIKey, page: page)
+        )
+        let results = try ProviderParsers.parsePixabay(data)
+        if results.isEmpty { throw SearchError.noResults(provider: "Pixabay", keyword: keyword) }
+        return results
+    }
+}
+
 nonisolated enum PhotoSearchFactory {
     static func provider(for id: SearchProviderID, settings: SearchSettings, variant: Int = 0) -> any PhotoSearchProvider {
         switch id {
@@ -343,9 +408,12 @@ nonisolated enum PhotoSearchFactory {
         case .picsum: return PicsumProvider(variant: variant)
         case .google: return GoogleProvider(settings: settings, variant: variant)
         case .unsplash: return UnsplashProvider(settings: settings, variant: variant)
+        case .pixabay: return PixabayProvider(settings: settings, variant: variant)
         }
     }
 
-    /// Auto chain: free no-key providers in order, first non-empty wins.
-    static let autoChain: [SearchProviderID] = [.openverse, .wikimedia, .picsum]
+    /// Auto chain: Pixabay first (only when an API key is configured; it
+    /// throws instantly otherwise), then free no-key providers. First
+    /// non-empty result wins.
+    static let autoChain: [SearchProviderID] = [.pixabay, .openverse, .wikimedia, .picsum]
 }
